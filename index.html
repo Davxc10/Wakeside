@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Wakeside: a wakeboarding game. Ride cable parks and behind the boat, land tricks, build your career.">
 <meta name="theme-color" content="#0b1024">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 </head>
 <body>
 <title>Wakeside</title>
@@ -515,7 +516,7 @@ body.touch-ui #keys,body.touch-ui #minimap{display:none}
 <section id="account" class="scr" hidden>
   <div class="panel narrow">
     <h2 class="disp" id="acctTitle">Create your account</h2>
-    <p class="sub">An account keeps your scores, pass progress, tokens and gear, puts you on the leaderboards and lets you ride in parties.</p>
+    <p class="sub">An account keeps your scores, pass progress, tokens and gear on every device, puts you on the leaderboards and lets you ride in parties.</p>
     <div class="authtabs" role="group" aria-label="Account"><button type="button" id="tabCreate" aria-pressed="true">Create account</button><button type="button" id="tabSign" aria-pressed="false">Sign in</button></div>
     <form class="fields" id="acctForm" autocomplete="on" novalidate>
       <label><span class="lbl">Username</span><input class="txt" id="acctIn" maxlength="16" autocomplete="username" spellcheck="false" placeholder="3 to 16 letters, numbers or _"></label>
@@ -769,7 +770,7 @@ try {
   if (s){ const o = Object.assign({}, save.outfit, s.outfit), p = Object.assign({}, save.pass, s.pass), st = Object.assign({}, save.stats, s.stats); Object.assign(save, s); save.outfit = o; save.pass = p; save.stats = st; }
   else { const old = JSON.parse(localStorage.getItem('gw-cable-v1') || 'null'); if (old){ save.tokens = old.tokens ?? save.tokens; for (const id of old.owned || []) if (!save.owned.includes(id)) save.owned.push(id); if (old.outfit && old.outfit.vest) save.outfit.vest = old.outfit.vest; } }
 } catch(e) {}
-const STANDALONE = !(window.claude && window.claude.use);   // running on its own website, without claude.ai's services
+const STANDALONE = true;   // the website build: guests keep their progress on their own device
 const acct = { mode:'none' };   // 'none' until the rider picks: 'account' (saved) or 'guest' (nothing saved)
 try { const st = JSON.parse(localStorage.getItem('wakeside-settings') || 'null'); if (st && !localStorage.getItem(SAVE_KEY)) Object.assign(save, st); } catch(e) {}
 function persist(){
@@ -2791,9 +2792,9 @@ function renderGoals(){
     body.appendChild(el('p', 'note', `Ride a 2-minute contest at ${MAPS[m].name} this week. Your best counts. ${mine ? `Your best so far: ${mine.toLocaleString()}.` : 'No score yet.'}`));
     const b = el('button', 'btn', 'Ride the event'); b.type = 'button'; b.addEventListener('click', () => needAccount(() => startContest(m))); body.appendChild(b);
     const list = el('div', 'list'); list.style.marginTop = '14px'; body.appendChild(list);
-    if (!db){ list.appendChild(el('p', 'note', 'The online event board is coming soon. Your best this week is saved on this device.')); return; }
+    if (!db){ list.appendChild(el('p', 'note', 'The online event board is offline right now.')); return; }
     list.appendChild(el('p', 'note', 'Loading the board…'));
-    Promise.race([db.collection('players').orderBy('weeklyScore', 'desc').limit(100).get(), new Promise(r => setTimeout(() => r(null), 10000))]).then(snap => {
+    Promise.race([sbTop('weeklyScore', 100), new Promise(r => setTimeout(() => r(null), 10000))]).then(snap => {
       list.replaceChildren(); if (!snap){ list.appendChild(el('p', 'note', 'The board took too long to load.')); return; }
       const rows = snap.docs.map(d => ({ id:d.id, ...(d.data() || {}) })).filter(r => r.weeklyKey === wk && +r.weeklyScore > 0);
       if (!rows.length) list.appendChild(el('p', 'note', 'No scores yet this week. Be the first.'));
@@ -3308,34 +3309,128 @@ $('rpSeek').addEventListener('input', e => { if (!replay.data) return; const dur
 //  LEADERBOARDS (shared through the artifact's db when available)
 // =====================================================================
 let db = null, user = null, lobby = null, myId = null, realOwner = false, owners = [], scoreDirty = false, myDoc = null;
-// the single owner account: username Davx, checked against hashes (the email and password themselves are not in this page)
+// the single owner account: username Davx, signed in with the owner's email (checked by hash here, enforced by the database rules)
 const OWNER_NAME = 'davx';
 const OWNER_MAIL_H = '893693058ff2335eeb73b93f33f36541b33fda14576c3e1abbc6c906824462fd';
-const OWNER_PASS_H = '7e3f16d4811e7a1654e1e332fcdaba4de6310f97c7a45764df11fa25ee93a6f3';
 const NAME_RE = /^[A-Za-z0-9_]{3,16}$/, MAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const SESSION_KEY = 'wakeside-session';
-const session = () => { try { return localStorage.getItem(SESSION_KEY); } catch(e){ return null; } };
+const SB_URL = 'https://xeyoiikfozjgrnzjiymk.supabase.co', SB_KEY = 'sb_publishable_vHF1E2nDl7dozvSKwMBq2Q_vsB9VKBR';
+async function sha256(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+let deviceKey = null; try { deviceKey = localStorage.getItem('wakeside-device'); if (!deviceKey){ deviceKey = 'd' + Math.random().toString(36).slice(2, 12); localStorage.setItem('wakeside-device', deviceKey); } } catch(e){ deviceKey = 'd' + Math.random().toString(36).slice(2, 12); }
+const presenceKey = () => myId || deviceKey;
+const tsMs = v => v ? Date.parse(v) || 0 : 0;
+
+// ---- live rooms (Supabase Realtime): presence for who is here, broadcast for rider positions
+function makeRoom(name, isLobby){
+  const key = presenceKey();
+  const ch = db.channel(name, { config: { presence: { key }, broadcast: { self: false } } });
+  let mine = {}, cbs = [], peersArr = [], subscribed = false, lastS = 0, lastTracked = '', emitT = 0;
+  const states = new Map();
+  const rebuild = () => {
+    const ps = ch.presenceState(); peersArr = [];
+    for (const k in ps){ const meta = Object.assign({}, (ps[k] && ps[k][0]) || {}); delete meta.presence_ref; const st = states.get(k); if (st) meta.s = st; peersArr.push({ peer:k, isMe: k === key, presence: meta }); }
+  };
+  const emit = () => { rebuild(); for (const f of cbs) { try { f({ peers: peersArr }); } catch(e) {} } };
+  const emitSoon = () => { const now = performance.now(); if (now - emitT > 90){ emitT = now; emit(); } };
+  ch.on('presence', { event: 'sync' }, emit);
+  if (!isLobby) ch.on('broadcast', { event: 's' }, msg => { const pl = msg && msg.payload; if (pl && typeof pl.k === 'string' && Array.isArray(pl.s)){ states.set(pl.k, pl.s.slice(0, 19)); emitSoon(); } });
+  const ready = new Promise((res, rej) => ch.subscribe(st => { if (st === 'SUBSCRIBED'){ subscribed = true; res(); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') rej(new Error('room ' + st)); }));
+  const track = () => { const j = JSON.stringify(mine); if (j === lastTracked || !subscribed) return; lastTracked = j; ch.track(mine).catch(() => {}); };
+  ready.then(track).catch(() => {});
+  return {
+    name, ready,
+    async presence(patch){
+      for (const k in patch){ if (k === 's') continue; if (patch[k] === null) delete mine[k]; else mine[k] = patch[k]; }
+      if (!isLobby && Array.isArray(patch.s) && subscribed){ const now = performance.now(); if (now - lastS > 160){ lastS = now; ch.send({ type:'broadcast', event:'s', payload:{ k: key, s: patch.s } }).catch(() => {}); } }
+      track();
+    },
+    peers(){ return peersArr; },
+    onPeers(f){ cbs.push(f); return () => { cbs = cbs.filter(x => x !== f); }; },
+    leave(){ try { db.removeChannel(ch); } catch(e) {} }
+  };
+}
+function makeLobby(){
+  const L = makeRoom('wakeside-lobby', true);
+  L.join = async nm => { const r = makeRoom('party-' + nm, false); await Promise.race([r.ready, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { code:'upstream_error' })), 9000))]); return r; };
+  return L;
+}
+
+// ---- small query helpers shaped like the rest of the game expects
+const COLS = { bestGolden:'best_golden', bestPine:'best_pine', bestBoat:'best_boat', weeklyScore:'weekly_score' };
+const rowDoc = r => ({ id: r.id, data: () => Object.assign({}, r.data || {}, { name: r.name, bestGolden: r.best_golden, bestPine: r.best_pine, bestBoat: r.best_boat, weeklyKey: r.weekly_key, weeklyScore: r.weekly_score, created: tsMs(r.created_at) || (r.data && r.data.created), lastSeen: tsMs(r.last_seen) }) });
+async function sbTop(field, n){
+  const col = COLS[field] || 'best_golden';
+  const { data, error } = await db.from('players').select('id,name,best_golden,best_pine,best_boat,weekly_key,weekly_score').order(col, { ascending:false }).limit(n);
+  if (error) throw error; return { docs: (data || []).map(rowDoc) };
+}
+async function sbAllPlayers(){
+  const { data, error } = await db.from('players').select('*').order('created_at', { ascending:false }).limit(1000);
+  if (error) throw error; return { docs: (data || []).map(rowDoc) };
+}
+async function sbVisits(){
+  // one row per visit; grouped per signed-in player (each visit by a guest counts on its own)
+  const since = new Date(Date.now() - 31*864e5).toISOString().slice(0, 10);
+  const { data, error } = await db.from('visits').select('user_id,day,created_at').gte('day', since).order('created_at', { ascending:false }).limit(5000);
+  if (error) throw error;
+  const by = new Map(); let anon = 0;
+  for (const v of data || []){
+    const k = v.user_id || ('anon' + (anon++)); if (!by.has(k)) by.set(k, { count:0, days:{}, last:0 });
+    const o = by.get(k); o.count++; o.days[v.day] = (o.days[v.day] || 0) + 1; o.last = Math.max(o.last, tsMs(v.created_at));
+  }
+  return { docs: [...by.values()].map(o => ({ data: () => o })) };
+}
+async function sbNameTaken(name){
+  const { data, error } = await db.from('players').select('id').ilike('name', name.replace(/[\\%_]/g, m => '\\' + m)).limit(2);
+  if (error) throw error; return (data || []).filter(r => r.id !== myId).length > 0;
+}
+
 const netReady = (async () => {
   try {
-    if (!window.claude || !window.claude.use) return;
-    [user, db, lobby] = await Promise.all([window.claude.use('user'), window.claude.use('db'), window.claude.use('room')]);
-    if (user){ myId = await user.id(); realOwner = !!(await user.isOwner()); }
-    if (db && myId){
-      try {
-        const snap = await db.doc('players/' + myId).get();
-        myDoc = snap.exists ? (snap.data() || {}) : null;
-        if (myDoc && session() === myId){ loadAccount(myDoc); acct.mode = 'account'; afterSignIn(); }
-      } catch(e) {}
-      recordVisit();
-      await loadOwners();
-      watchGifts();
-    }
-    if (lobby) try { lobby.presence({ n: String(save.name).slice(0,16) }); lobby.onPeers(() => { if (app.screen === 'ridemode') renderParties(); if (app.screen === 'owner') renderOwnerStats(); }); } catch(e) {}
+    if (!window.supabase || !window.supabase.createClient) return;
+    db = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    const { data: sess } = await db.auth.getSession();
+    if (sess && sess.session && sess.session.user) try { await onSignedIn(sess.session.user, false); } catch(e){ reportGlitch(e, 'sign-in'); }
+    db.auth.onAuthStateChange((ev, se) => { if (ev === 'SIGNED_IN' && se && se.user && acct.mode !== 'account') setTimeout(() => onSignedIn(se.user, true).catch(e => reportGlitch(e, 'sign-in')), 0); });
+    recordVisit();
+    lobby = makeLobby();
+    lobby.presence({ n: String(save.name).slice(0,16) });
+    lobby.onPeers(() => { if (app.screen === 'ridemode') renderParties(); if (app.screen === 'owner') renderOwnerStats(); });
     updateOwnerNav();
     if (app.screen === 'home') renderHome();
     if (app.screen === 'leaderboard') renderLeaderboard();
-  } catch(e) {}
+  } catch(e) { reportGlitch(e, 'online'); }
 })();
+function playerRow(){
+  const d = accountDoc();
+  return { id: myId, name: save.name, data: d, best_golden: d.bestGolden, best_pine: d.bestPine, best_boat: d.bestBoat, weekly_key: d.weeklyKey, weekly_score: d.weeklyScore, last_seen: new Date().toISOString() };
+}
+let signingIn = null;
+async function onSignedIn(u, announce){
+  if (!u || (acct.mode === 'account' && myId === u.id) || signingIn === u.id) return;
+  signingIn = u.id;
+  try { await signInFlow(u, announce); } finally { signingIn = null; }
+}
+async function signInFlow(u, announce){
+  myId = u.id;
+  realOwner = (await sha256('wakeside-owner-mail:' + String(u.email || '').toLowerCase())) === OWNER_MAIL_H;
+  const { data: row, error } = await db.from('players').select('id,name,data').eq('id', myId).maybeSingle();
+  if (error) throw error;
+  if (row) loadAccount(Object.assign({}, row.data || {}, { name: row.name }));
+  else {
+    // first sign-in after confirming the email: create the player with the username picked at sign-up, keeping this device's progress
+    let name = String((u.user_metadata && u.user_metadata.username) || '').trim();
+    if (!NAME_RE.test(name) || (name.toLowerCase() === OWNER_NAME && !realOwner)) name = 'Rider' + Math.floor(1000 + Math.random()*9000);
+    save.name = name; save.created = Date.now();
+    let res = await db.from('players').insert(playerRow());
+    if (res.error && /players_pkey/i.test(res.error.message || '')){ const again = await db.from('players').select('id,name,data').eq('id', myId).maybeSingle(); if (again.data){ loadAccount(Object.assign({}, again.data.data || {}, { name: again.data.name })); res = { error: null }; } }
+    if (res.error && /players_name_unique|duplicate/i.test(res.error.message || '')){ save.name = name.slice(0, 12) + Math.floor(100 + Math.random()*900); res = await db.from('players').insert(playerRow()); if (!res.error) toast(`${name} was taken, so you're ${save.name}. You can change it in Me.`); }
+    if (res.error) throw res.error;
+  }
+  acct.mode = 'account'; myDoc = true;
+  afterSignIn(); watchGifts();
+  if (announce) toast(`Welcome, ${save.name}. Your progress is saved to your account.`);
+  if (app.screen === 'home') renderHome(); if (app.screen === 'profile') renderProfile();
+  if (app.screen === 'account'){ const f = afterAccount; afterAccount = null; if (f) f(); else show('home'); }
+}
 function loadAccount(d){
   for (const k of ['tokens','name','map','friends','gifts','created','book','daily','contest','weekly','tutorialDone']) if (d[k] !== undefined) save[k] = d[k];
   save.sales = Array.isArray(d.sales) ? d.sales : [];
@@ -3363,27 +3458,13 @@ function queueCloud(delay = 2500){
 async function cloudSave(){
   if (cloudBusy){ cloudAgain = true; return; }
   cloudBusy = true; lastCloud = Date.now();
-  try { await db.doc('players/' + myId).set(accountDoc()); } catch(e) {}
+  try { const { error } = await db.from('players').upsert(playerRow()); if (error) reportGlitch(error, 'cloud save'); } catch(e) {}
   cloudBusy = false; if (cloudAgain){ cloudAgain = false; queueCloud(); }
 }
 function pushScores(force){ if (acct.mode === 'account' && (scoreDirty || force)){ scoreDirty = false; queueCloud(force ? 300 : 2500); } }
 const dayKey = t => new Date(t).toISOString().slice(0, 10);
-async function recordVisit(){
-  try {
-    const ref = db.doc('visits/' + myId), v = await ref.get(), d = v.exists ? (v.data() || {}) : {};
-    const days = Object.assign({}, d.days && typeof d.days === 'object' ? d.days : {}), k = dayKey(Date.now());
-    days[k] = (+days[k] || 0) + 1;
-    const keys = Object.keys(days).sort(); for (const old of keys.slice(0, Math.max(0, keys.length - 90))) delete days[old];
-    await ref.set({ count: (+d.count || 0) + 1, first: d.first || Date.now(), last: Date.now(), account: acct.mode === 'account', days });
-  } catch(e) {}
-}
-async function loadOwners(){
-  try {
-    const v = await db.doc('config/owners').get(); owners = v.exists && Array.isArray((v.data() || {}).ids) ? v.data().ids.filter(x => typeof x === 'string') : [];
-    // there is one owner: the person who created Wakeside on claude.ai
-    if (realOwner && (owners.length !== 1 || owners[0] !== myId)){ owners = [myId]; await db.doc('config/owners').set({ ids: owners }); }
-  } catch(e) {}
-}
+async function recordVisit(){ try { await db.from('visits').insert({ user_id: myId || null, day: dayKey(Date.now()) }); } catch(e) {} }
+async function loadOwners(){ owners = realOwner && myId ? [myId] : []; }
 const isOwnerAcct = () => realOwner && acct.mode === 'account' && String(save.name).toLowerCase() === OWNER_NAME;
 const isOwnerUI = isOwnerAcct;
 function updateOwnerNav(){ $('navOwner').hidden = !isOwnerUI(); }
@@ -3393,6 +3474,7 @@ function grantOwnerAll(){
   persist(); updateTokenLabels();
 }
 function afterSignIn(){
+  loadOwners();
   if (isOwnerAcct()) grantOwnerAll();
   updateOwnerNav(); queueCloud();
   if (lobby) try { lobby.presence({ n: String(save.name).slice(0,16) }); } catch(e) {}
@@ -3400,16 +3482,20 @@ function afterSignIn(){
 function addSale(kind, amount, eur){
   if (acct.mode !== 'account') return;
   save.sales = (save.sales || []).concat({ t: Date.now(), k: kind, n: amount, e: eur || 4.99 }).slice(-100);
+  if (db && myId) db.from('sales').insert({ player: myId, kind, amount, euros: eur || 4.99 }).then(r => { if (r.error) reportGlitch(r.error, 'sale'); });
 }
 
-// ---- gifts: owners drop gifts in their own outbox; each player applies the ones addressed to them
-const giftSubs = [];
-function watchGifts(){
-  giftSubs.forEach(u => { try { u(); } catch(e) {} }); giftSubs.length = 0;
-  for (const oid of owners.slice(0, 20)){
-    try { giftSubs.push(db.collection('outbox/' + oid + '/gifts').where('to', '==', myId).onSnapshot(snap => snap.docs.forEach(d => applyGift(oid + '/' + d.id, d.data() || {})), () => {})); } catch(e) {}
-  }
+// ---- gifts: the owner adds rows to the gifts table; each player picks up their own and marks them claimed
+let giftTimer = null;
+async function pollGifts(){
+  if (!db || acct.mode !== 'account' || !myId) return;
+  try {
+    const { data, error } = await db.from('gifts').select('id,kind,amount,item').eq('to_player', myId).eq('claimed', false).order('id').limit(50);
+    if (error) return;
+    for (const g of data || []){ const up = await db.from('gifts').update({ claimed: true }).eq('id', g.id); if (!up.error) applyGift('g' + g.id, g); }
+  } catch(e) {}
 }
+function watchGifts(){ pollGifts(); clearInterval(giftTimer); giftTimer = setInterval(pollGifts, 45000); }
 function applyGift(key, g){
   save.gifts = save.gifts || [];
   if (save.gifts.includes(key)) return;
@@ -3423,84 +3509,63 @@ function applyGift(key, g){
   if (what){ toast(`Gift from the owner: ${what}.`); if (app.screen === 'pass') renderPass(); if (app.screen === 'locker') renderLocker(); if (app.screen === 'profile') renderProfile(); }
 }
 
-// ---- account screen
+// ---- account screen: sign up (username, email, password) and sign in (email, password)
 let afterAccount = null, authMode = 'create';
 function needAccount(next){
   if (acct.mode !== 'none'){ next(); return; }
-  afterAccount = next; setAuthMode(myDoc ? 'sign' : 'create'); show('account');
+  afterAccount = next; setAuthMode('create'); show('account');
 }
 function setAuthMode(m){
   authMode = m;
   $('tabCreate').setAttribute('aria-pressed', String(m === 'create')); $('tabSign').setAttribute('aria-pressed', String(m === 'sign'));
-  $('mailRow').hidden = m !== 'create'; $('acctTitle').textContent = m === 'create' ? 'Create your account' : 'Sign in';
+  $('acctIn').parentElement.hidden = m !== 'create'; $('mailRow').hidden = false;
+  $('acctTitle').textContent = m === 'create' ? 'Create your account' : 'Sign in';
   $('acctCreate').textContent = m === 'create' ? 'Create account' : 'Sign in';
   $('acctPass').autocomplete = m === 'create' ? 'new-password' : 'current-password';
   $('acctMsg').textContent = ''; $('acctMsg').className = 'note acctmsg';
 }
 $('tabCreate').addEventListener('click', () => setAuthMode('create'));
 $('tabSign').addEventListener('click', () => setAuthMode('sign'));
-async function sha256(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
-const hex = u8 => [...u8].map(x => x.toString(16).padStart(2, '0')).join('');
-async function passHash(pw, salt){
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name:'PBKDF2', hash:'SHA-256', salt: new TextEncoder().encode(salt), iterations: 150000 }, key, 256);
-  return hex(new Uint8Array(bits));
-}
-// login details live in the player's private space (data/users/<id>), which nobody else can read, the owner included
-const authRef = () => db.collection('data/users/' + myId).doc('auth');
 function finishAuth(welcome){
-  try { localStorage.setItem(SESSION_KEY, myId); localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e) {}
-  afterSignIn(); toast(welcome);
-  $('acctPass').value = '';
+  $('acctPass').value = ''; toast(welcome);
   const f = afterAccount; afterAccount = null; if (f) f(); else show('home');
 }
 async function submitAuth(){
   const name = $('acctIn').value.trim(), mail = $('acctMail').value.trim(), pw = $('acctPass').value, msg = $('acctMsg'), btn = $('acctCreate');
   const bad = t => { msg.textContent = t; msg.className = 'note acctmsg bad'; btn.disabled = false; };
-  if (!NAME_RE.test(name)) return bad('Usernames use 3 to 16 letters, numbers or underscores.');
-  if (authMode === 'create' && !MAIL_RE.test(mail)) return bad('Enter a valid email address.');
+  if (authMode === 'create' && !NAME_RE.test(name)) return bad('Usernames use 3 to 16 letters, numbers or underscores.');
+  if (!MAIL_RE.test(mail)) return bad('Enter a valid email address.');
   if (pw.length < 8) return bad('Passwords need at least 8 characters.');
   btn.disabled = true; msg.className = 'note acctmsg'; msg.textContent = 'One moment…';
   await netReady;
-  if (!db || !myId) return bad('Accounts are coming soon. Tap Play as guest: your progress is saved on this device.');
-  const isOwnerName = name.toLowerCase() === OWNER_NAME;
+  if (!db) return bad('Online accounts are offline right now. Try again in a moment, or play as a guest.');
   try {
     if (authMode === 'sign'){
-      const snap = await db.doc('players/' + myId).get(); myDoc = snap.exists ? (snap.data() || {}) : null;
-      if (!myDoc) return bad('There is no Wakeside account on this claude.ai sign-in yet. Create one first.');
-      let ok = false;
-      const a = await authRef().get();
-      if (String(myDoc.name || '').toLowerCase() === name.toLowerCase()){
-        if (a.exists){ const ad = a.data() || {}; ok = typeof ad.salt === 'string' && (await passHash(pw, ad.salt)) === ad.hash; }
-        if (!ok && isOwnerName && realOwner) ok = (await sha256('wakeside-owner-pass:' + pw)) === OWNER_PASS_H;
-      }
-      if (!ok) return bad('Wrong username or password.');
-      loadAccount(myDoc); acct.mode = 'account'; btn.disabled = false;
-      finishAuth(`Welcome back, ${save.name}.`);
+      const { data, error } = await db.auth.signInWithPassword({ email: mail, password: pw });
+      if (error) return bad(/confirm/i.test(error.message || '') ? 'Confirm your email first: open the link we sent you, then sign in.' : 'Wrong email or password.');
+      await onSignedIn(data.user, false); btn.disabled = false;
+      if (app.screen === 'account') finishAuth(`Welcome back, ${save.name}.`); else toast(`Welcome back, ${save.name}.`);
       return;
     }
-    if (isOwnerName){
-      const okMail = (await sha256('wakeside-owner-mail:' + mail.toLowerCase())) === OWNER_MAIL_H, okPass = (await sha256('wakeside-owner-pass:' + pw)) === OWNER_PASS_H;
-      if (!realOwner || !okMail || !okPass) return bad('That username is reserved. Pick another one.');
-    }
-    const taken = await db.collection('players').where('nameLower', '==', name.toLowerCase()).limit(2).get();
-    if (taken.docs.some(d => d.id !== myId)) return bad('That username is taken. Try another one.');
-    const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
-    await authRef().set({ email: mail, salt, hash: await passHash(pw, salt), created: Date.now() });
-    save.name = name; save.created = Date.now(); acct.mode = 'account';
-    await db.doc('players/' + myId).set(accountDoc()); myDoc = accountDoc();
-    recordVisit(); btn.disabled = false;
-    finishAuth(`Welcome, ${name}. Your progress is saved to your account.`);
-  } catch(e){ acct.mode = 'none'; bad('Something went wrong. Try again in a moment.'); }
+    if (name.toLowerCase() === OWNER_NAME && (await sha256('wakeside-owner-mail:' + mail.toLowerCase())) !== OWNER_MAIL_H) return bad('That username is reserved. Pick another one.');
+    if (await sbNameTaken(name)) return bad('That username is taken. Try another one.');
+    const { data, error } = await db.auth.signUp({ email: mail, password: pw, options: { data: { username: name }, emailRedirectTo: location.origin + location.pathname } });
+    if (error) return bad(/registered|exists/i.test(error.message || '') ? 'That email already has an account. Use Sign in instead.' : (error.message || 'Could not create the account.'));
+    btn.disabled = false;
+    if (data.session && data.user){ await onSignedIn(data.user, false); if (app.screen === 'account') finishAuth(`Welcome, ${save.name}. Your progress is saved to your account.`); return; }
+    setAuthMode('sign'); $('acctMail').value = mail;
+    msg.className = 'note acctmsg'; msg.textContent = `Almost there! We sent a link to ${mail}. Open it to confirm your email, then sign in here. Until then you can play as a guest.`;
+  } catch(e){ reportGlitch(e, 'account'); bad('Something went wrong. Try again in a moment.'); }
 }
 $('acctForm').addEventListener('submit', e => { e.preventDefault(); submitAuth(); });
-$('acctGuest').addEventListener('click', () => openDialog('Play as a guest?', STANDALONE ? 'Your progress is saved on this device only. Accounts with online saves and leaderboards are coming soon.' : 'As a guest nothing is saved: your scores, pass XP, tokens and gear are gone when you close Wakeside, and you will not appear on the leaderboards. Create an account to keep everything.', () => {
-  acct.mode = 'guest'; toast(STANDALONE ? 'Playing as guest. Progress is saved on this device.' : 'Playing as guest. Progress will not be saved.');
+$('acctGuest').addEventListener('click', () => openDialog('Play as a guest?', 'Your progress is saved on this device only, and you will not appear on the leaderboards or in parties. Create an account to keep everything online and on every device.', () => {
+  acct.mode = 'guest'; toast('Playing as guest. Progress is saved on this device.');
   const f = afterAccount; afterAccount = null; if (f) f(); else show('home');
 }, 'Play as guest'));
-$('signOut').addEventListener('click', () => openDialog('Sign out?', 'Your progress stays saved in your account. Sign in again with your username and password.', () => {
+$('signOut').addEventListener('click', () => openDialog('Sign out?', 'Your progress stays saved in your account. Sign in again with your email and password.', async () => {
   clearTimeout(persistT); persistT = null; acct.mode = 'guest';
-  try { localStorage.removeItem(SESSION_KEY); localStorage.removeItem(SAVE_KEY); } catch(e) {}
+  try { if (db) await db.auth.signOut(); } catch(e) {}
+  try { localStorage.removeItem(SAVE_KEY); } catch(e) {}
   location.reload();
 }, 'Sign out'));
 
@@ -3511,7 +3576,7 @@ function openRideMode(){
   $('rmTitle').textContent = MAPS[rideMap].name; $('rmMulti').hidden = rideMap === 'boat';
   const cb = save.contest && save.contest[rideMap]; $('rmContestSub').textContent = 'A 2-minute run judged on points and variety.' + (cb ? ` Your best ${cb.toLocaleString()}: race its ghost.` : ' Your best run becomes a ghost to race.');
   $('rmSession').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === save.session)));
-  $('rmSub').textContent = acct.mode === 'guest' ? (STANDALONE ? 'Playing as guest. Progress is saved on this device.' : 'Playing as guest: nothing from this session is saved.') : `Riding as ${save.name}.`;
+  $('rmSub').textContent = acct.mode === 'guest' ? 'Playing as guest. Progress is saved on this device.' : `Riding as ${save.name}.`;
   $('rmModes').hidden = false; $('rmParties').hidden = true; $('rmNote').textContent = '';
   show('ridemode');
 }
@@ -3536,7 +3601,7 @@ $('rmContest').addEventListener('click', () => startContest(rideMap));
 $('rmSession').addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; save.session = v; persist(); $('rmSession').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); });
 $('rmMulti').addEventListener('click', async () => {
   await netReady;
-  if (!lobby){ $('rmNote').textContent = 'Multiplayer parties are coming soon. Ride solo or try a contest for now.'; return; }
+  if (!lobby){ $('rmNote').textContent = 'Multiplayer is offline right now. Ride solo or try a contest.'; return; }
   $('rmModes').hidden = true; $('rmParties').hidden = false; $('rmNote').textContent = ''; renderParties();
 });
 $('rmBack').addEventListener('click', () => { $('rmModes').hidden = false; $('rmParties').hidden = true; });
@@ -3641,13 +3706,13 @@ async function renderLeaderboard(){
     let timer; const timeout = new Promise(r => { timer = setTimeout(() => r(null), 10000); });
     try {
       const fld = lbMap === 'golden' ? 'bestGolden' : lbMap === 'pine' ? 'bestPine' : 'bestBoat';
-      const snap = await Promise.race([db.collection('players').orderBy(fld, 'desc').limit(100).get(), timeout]);
+      const snap = await Promise.race([sbTop(fld, 100), timeout]);
       clearTimeout(timer);
       if (snap) snap.docs.forEach(d => { const v = d.data() || {}; rows.push({ id: d.id, name: String(v.name || 'Rider').slice(0,18), score: +v[fld] || 0 }); });
       else note.textContent = 'Scores took too long to load. Try again in a moment.';
     } catch(e){ clearTimeout(timer); note.textContent = 'Shared scores are not available right now.'; }
     list.replaceChildren();
-  } else note.textContent = 'Online leaderboards are coming soon. Your best runs on this device are shown below.';
+  } else note.textContent = 'Online leaderboards are offline right now. Your best runs on this device are shown below.';
   rows = rows.filter(r => r.id !== meId);
   rows.push({ id: meId, name: save.name, score: save.best[lbMap] || 0 });
   if (acct.mode !== 'account') note.textContent = (note.textContent ? note.textContent + ' ' : '') + (acct.mode === 'guest' ? 'You are playing as a guest, so your score is only shown here.' : 'Create an account (tap Ride) to appear on the boards.');
@@ -3930,7 +3995,7 @@ $('nameSave').addEventListener('click', async () => {
   if (acct.mode === 'account'){
     if (v.toLowerCase() === OWNER_NAME){ toast('That username is reserved.'); return; }
     if (!NAME_RE.test(v)){ toast('Usernames use 3 to 16 letters, numbers or underscores.'); return; }
-    try { const t = await db.collection('players').where('nameLower', '==', v.toLowerCase()).limit(2).get(); if (t.docs.some(d => d.id !== myId)){ toast('That username is taken.'); return; } } catch(e){ toast('Could not check that name right now.'); return; }
+    try { if (await sbNameTaken(v)){ toast('That username is taken.'); return; } } catch(e){ toast('Could not check that name right now.'); return; }
   }
   save.name = v; persist(); pushScores(true); if (lobby) try { lobby.presence({ n: v }); } catch(e) {} toast('Name saved.'); renderHome();
 });
@@ -3943,11 +4008,11 @@ async function renderOwner(){
   if (!isOwnerUI() || !db){ $('ownSub').textContent = 'This page is only for the owner.'; for (const id of ['ownStats','ownPlayers','ownSales','ownChart']) $(id).replaceChildren(); return; }
   $('ownSub').textContent = 'Loading…';
   const withTimeout = pr => Promise.race([pr, new Promise(r => setTimeout(() => r(null), 10000))]);
-  const [ps, vs] = await Promise.all([withTimeout(db.collection('players').limit(1000).get()).catch(() => null), withTimeout(db.collection('visits').limit(1000).get()).catch(() => null)]);
+  const [ps, vs] = await Promise.all([withTimeout(sbAllPlayers()).catch(() => null), withTimeout(sbVisits()).catch(() => null)]);
   if (ps) own.players = ps.docs.map(d => ({ id: d.id, ...(d.data() || {}) }));
   if (vs) own.visits = vs.docs.map(d => d.data() || {});
   own.loaded = true;
-  $('ownSub').textContent = (ps && vs ? '' : 'Some data could not load. Tap Refresh to try again. ') + `Updated ${new Date().toLocaleTimeString()}. Tap a tile with a graph to see it day by day. Visits count people signed in to claude.ai, guests included.`;
+  $('ownSub').textContent = (ps && vs ? '' : 'Some data could not load. Tap Refresh to try again. ') + `Updated ${new Date().toLocaleTimeString()}. Tap a tile with a graph to see it day by day. Visits count every time someone opens Wakeside.`;
   renderOwnerStats(); renderSales(); renderOwnerPlayers(); if (own.sel) renderManage();
 }
 function lastDays(n){ const out = [], now = Date.now(); for (let i=n-1;i>=0;i--) out.push(dayKey(now - i*864e5)); return out; }
@@ -4022,7 +4087,7 @@ function renderOwnerPlayers(){
   }
 }
 async function sendGift(g){
-  try { await db.collection('outbox/' + myId + '/gifts').add(Object.assign({ to: own.sel, at: Date.now() }, g)); return true; }
+  try { const { error } = await db.from('gifts').insert({ to_player: own.sel, kind: g.kind, amount: g.amount ?? null, item: g.item ?? null }); if (error) throw error; return true; }
   catch(e){ toast('Could not send the gift right now.'); return false; }
 }
 function renderManage(){
