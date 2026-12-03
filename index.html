@@ -524,6 +524,7 @@ body.touch-ui #keys,body.touch-ui #minimap{display:none}
       <label><span class="lbl">Password</span><input class="txt" id="acctPass" type="password" maxlength="100" autocomplete="new-password" placeholder="At least 8 characters"></label>
       <button class="btn" id="acctCreate" type="submit">Create account</button>
     </form>
+    <button class="linkbtn" id="acctForgot" type="button" hidden>Forgot password?</button>
     <p class="note acctmsg" id="acctMsg" role="status"></p>
     <div class="guestrow"><button class="linkbtn" id="acctGuest" type="button">Play as guest</button></div>
   </div>
@@ -3308,7 +3309,7 @@ $('rpSeek').addEventListener('input', e => { if (!replay.data) return; const dur
 // =====================================================================
 //  LEADERBOARDS (shared through the artifact's db when available)
 // =====================================================================
-let db = null, user = null, lobby = null, myId = null, realOwner = false, owners = [], scoreDirty = false, myDoc = null;
+let db = null, user = null, lobby = null, myId = null, realOwner = false, owners = [], scoreDirty = false, myDoc = null, recovering = false;
 // the single owner account: username Davx, signed in with the owner's email (checked by hash here, enforced by the database rules)
 const OWNER_NAME = 'davx';
 const OWNER_MAIL_H = '893693058ff2335eeb73b93f33f36541b33fda14576c3e1abbc6c906824462fd';
@@ -3386,10 +3387,11 @@ async function sbNameTaken(name){
 const netReady = (async () => {
   try {
     if (!window.supabase || !window.supabase.createClient) return;
-    db = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    recovering = /type=recovery/.test(location.hash);
+    db = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
     const { data: sess } = await db.auth.getSession();
     if (sess && sess.session && sess.session.user) try { await onSignedIn(sess.session.user, false); } catch(e){ reportGlitch(e, 'sign-in'); }
-    db.auth.onAuthStateChange((ev, se) => { if (ev === 'SIGNED_IN' && se && se.user && acct.mode !== 'account') setTimeout(() => onSignedIn(se.user, true).catch(e => reportGlitch(e, 'sign-in')), 0); });
+    db.auth.onAuthStateChange((ev, se) => { if (ev === 'PASSWORD_RECOVERY'){ recovering = true; setTimeout(openReset, 0); } if (ev === 'SIGNED_IN' && se && se.user && acct.mode !== 'account') setTimeout(() => onSignedIn(se.user, true).catch(e => reportGlitch(e, 'sign-in')), 0); });
     recordVisit();
     lobby = makeLobby();
     lobby.presence({ n: String(save.name).slice(0,16) });
@@ -3397,6 +3399,7 @@ const netReady = (async () => {
     updateOwnerNav();
     if (app.screen === 'home') renderHome();
     if (app.screen === 'leaderboard') renderLeaderboard();
+    if (recovering) openReset();
   } catch(e) { reportGlitch(e, 'online'); }
 })();
 function playerRow(){
@@ -3404,6 +3407,7 @@ function playerRow(){
   return { id: myId, name: save.name, data: d, best_golden: d.bestGolden, best_pine: d.bestPine, best_boat: d.bestBoat, weekly_key: d.weeklyKey, weekly_score: d.weeklyScore, last_seen: new Date().toISOString() };
 }
 let signingIn = null;
+function openReset(){ if (!recovering) return; try { history.replaceState(null, '', location.pathname); } catch(e) {} show('account'); setAuthMode('reset'); }
 async function onSignedIn(u, announce){
   if (!u || (acct.mode === 'account' && myId === u.id) || signingIn === u.id) return;
   signingIn = u.id;
@@ -3429,7 +3433,7 @@ async function signInFlow(u, announce){
   afterSignIn(); watchGifts();
   if (announce) toast(`Welcome, ${save.name}. Your progress is saved to your account.`);
   if (app.screen === 'home') renderHome(); if (app.screen === 'profile') renderProfile();
-  if (app.screen === 'account'){ const f = afterAccount; afterAccount = null; if (f) f(); else show('home'); }
+  if (app.screen === 'account' && !recovering){ const f = afterAccount; afterAccount = null; if (f) f(); else show('home'); }
 }
 function loadAccount(d){
   for (const k of ['tokens','name','map','friends','gifts','created','book','daily','contest','weekly','tutorialDone']) if (d[k] !== undefined) save[k] = d[k];
@@ -3518,10 +3522,12 @@ function needAccount(next){
 function setAuthMode(m){
   authMode = m;
   $('tabCreate').setAttribute('aria-pressed', String(m === 'create')); $('tabSign').setAttribute('aria-pressed', String(m === 'sign'));
-  $('acctIn').parentElement.hidden = m !== 'create'; $('mailRow').hidden = false;
-  $('acctTitle').textContent = m === 'create' ? 'Create your account' : 'Sign in';
-  $('acctCreate').textContent = m === 'create' ? 'Create account' : 'Sign in';
-  $('acctPass').autocomplete = m === 'create' ? 'new-password' : 'current-password';
+  $('acctIn').parentElement.hidden = m !== 'create'; $('mailRow').hidden = m === 'reset';
+  $('acctForgot').hidden = m !== 'sign'; document.querySelector('#account .authtabs').hidden = m === 'reset';
+  $('acctTitle').textContent = m === 'create' ? 'Create your account' : m === 'sign' ? 'Sign in' : 'Set a new password';
+  $('acctCreate').textContent = m === 'create' ? 'Create account' : m === 'sign' ? 'Sign in' : 'Save new password';
+  $('acctPass').autocomplete = m === 'sign' ? 'current-password' : 'new-password';
+  $('acctPass').placeholder = m === 'reset' ? 'Your new password (8+ characters)' : 'At least 8 characters';
   $('acctMsg').textContent = ''; $('acctMsg').className = 'note acctmsg';
 }
 $('tabCreate').addEventListener('click', () => setAuthMode('create'));
@@ -3533,6 +3539,18 @@ function finishAuth(welcome){
 async function submitAuth(){
   const name = $('acctIn').value.trim(), mail = $('acctMail').value.trim(), pw = $('acctPass').value, msg = $('acctMsg'), btn = $('acctCreate');
   const bad = t => { msg.textContent = t; msg.className = 'note acctmsg bad'; btn.disabled = false; };
+  if (authMode === 'reset'){
+    if (pw.length < 8) return bad('Passwords need at least 8 characters.');
+    btn.disabled = true; msg.className = 'note acctmsg'; msg.textContent = 'Saving…';
+    try {
+      const { data, error } = await db.auth.updateUser({ password: pw });
+      if (error) return bad(error.message || 'Could not save the new password. Ask for a new reset link.');
+      recovering = false; btn.disabled = false; $('acctPass').value = '';
+      if (data && data.user) await onSignedIn(data.user, false);
+      toast('New password saved. You are signed in.'); show('home');
+    } catch(e){ reportGlitch(e, 'reset'); bad('Something went wrong. Try again in a moment.'); }
+    return;
+  }
   if (authMode === 'create' && !NAME_RE.test(name)) return bad('Usernames use 3 to 16 letters, numbers or underscores.');
   if (!MAIL_RE.test(mail)) return bad('Enter a valid email address.');
   if (pw.length < 8) return bad('Passwords need at least 8 characters.');
@@ -3558,6 +3576,15 @@ async function submitAuth(){
   } catch(e){ reportGlitch(e, 'account'); bad('Something went wrong. Try again in a moment.'); }
 }
 $('acctForm').addEventListener('submit', e => { e.preventDefault(); submitAuth(); });
+$('acctForgot').addEventListener('click', async () => {
+  const mail = $('acctMail').value.trim(), msg = $('acctMsg');
+  if (!MAIL_RE.test(mail)){ msg.className = 'note acctmsg bad'; msg.textContent = 'Type your email above first, then tap Forgot password.'; $('acctMail').focus(); return; }
+  await netReady; if (!db){ msg.className = 'note acctmsg bad'; msg.textContent = 'Online accounts are offline right now. Try again in a moment.'; return; }
+  msg.className = 'note acctmsg'; msg.textContent = 'Sending…';
+  const { error } = await db.auth.resetPasswordForEmail(mail, { redirectTo: location.origin + location.pathname });
+  if (error){ msg.className = 'note acctmsg bad'; msg.textContent = /rate|seconds|limit/i.test(error.message || '') ? 'Too many emails in a short time. Wait a little, then try again.' : (error.message || 'Could not send the email.'); return; }
+  msg.textContent = `If there's an account for ${mail}, we've sent a link to reset your password. Open it on this device.`;
+});
 $('acctGuest').addEventListener('click', () => openDialog('Play as a guest?', 'Your progress is saved on this device only, and you will not appear on the leaderboards or in parties. Create an account to keep everything online and on every device.', () => {
   acct.mode = 'guest'; toast('Playing as guest. Progress is saved on this device.');
   const f = afterAccount; afterAccount = null; if (f) f(); else show('home');
@@ -4296,7 +4323,7 @@ addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camer
   setupHome();
   gameRider.setOutfit(save.outfit); lockerRider.setOutfit(save.outfit);
   updateTokenLabels();
-  show('home');
+  show('home'); if (recovering) openReset();
   requestAnimationFrame(t => { lastFrame = t; frame(t); requestAnimationFrame(() => $('loading').classList.add('gone')); });
 })();
 // (developer test handle removed in the website build)
