@@ -363,6 +363,46 @@ body #trick{display:flex;flex-direction:column;align-items:flex-start}
 .badge.pro{background:#15191d;color:#fff}
 .badge.basic{background:#e9ece9;color:#3a4046}
 .badge.own{background:#dff3ec;color:#0e6b57}
+.shopsec{display:flex;align-items:baseline;gap:10px;margin:4px 0 10px}
+.shopsec b{font-family:var(--display);font-style:italic;font-weight:900;font-size:30px;line-height:1;text-transform:uppercase}
+.shopsec span{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--sheet-dim)}
+.setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:22px}
+.setcard{position:relative;border:0;border-radius:12px;padding:12px 12px 14px;text-align:left;cursor:pointer;color:#fff;background:linear-gradient(165deg,var(--sc) 0%,#15191d 78%);display:flex;flex-direction:column;gap:3px;min-width:0;overflow:hidden;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.setcard .th{display:flex;gap:4px;margin:34px 0 8px}
+.setcard .th canvas,.setdeal .th canvas{flex:1;min-width:0;height:auto;aspect-ratio:5/6;background:rgba(255,255,255,.1);border-radius:6px}
+.setcard .k,.setban .k,.setdeal .k{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.78}
+.setcard b{font-family:var(--display);font-style:italic;font-weight:900;font-size:28px;line-height:1;text-transform:uppercase}
+.chip-pr{position:absolute;top:12px;left:12px;display:inline-flex;align-items:center;gap:6px;background:rgba(21,25,29,.86);color:#fff;border-radius:6px;padding:4px 8px;font-size:13px;z-index:1}
+.chip-pr s{opacity:.55;font-size:11px} .chip-pr .lb{font-size:10px;font-weight:800;letter-spacing:.12em;opacity:.75}
+.chip-pr.own{background:#dff3ec;color:#0e6b57;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.setcard .chip-pr{background:rgba(0,0,0,.45)}
+.shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.scard{position:relative;border:1px solid var(--sheet-line);border-bottom:3px solid var(--rc);background:#fff;border-radius:12px;padding:10px 10px 12px;text-align:left;cursor:pointer;color:var(--sheet-ink);display:flex;flex-direction:column;gap:2px;min-width:0;--rc:var(--sheet-accent)}
+.scard.pro,.srow.pro{--rc:var(--orange)} .srow{--rc:var(--sheet-accent)}
+.scard[aria-pressed="true"]{outline:2px solid var(--sheet-ink);outline-offset:-2px}
+.scard canvas{width:100%;height:auto;aspect-ratio:5/6;background:#f0f1ef;border-radius:8px}
+.scard .chip-pr{top:18px;left:18px}
+.rar{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--rc)}
+.scard .rar{margin-top:6px}
+.scard .nm{font-family:var(--display);font-style:italic;font-weight:900;font-size:21px;line-height:1;text-transform:uppercase;overflow-wrap:anywhere}
+.scard .br{font-size:11px;color:var(--sheet-dim)}
+.shopback{background:none;border:0;font-weight:700;font-size:14px;color:var(--sheet-ink);cursor:pointer;padding:2px 0;margin-bottom:12px}
+.setban{border-radius:12px;padding:16px 18px 18px;color:#fff;background:linear-gradient(120deg,var(--sc),#15191d 90%)}
+.setban b{display:block;font-family:var(--display);font-style:italic;font-weight:900;font-size:clamp(34px,5vw,46px);line-height:1;text-transform:uppercase;margin-top:4px}
+.setban p{margin:6px 0 0;font-size:13px;opacity:.85}
+.setdeal{margin-top:10px;width:100%;display:flex;gap:14px;align-items:center;border:2px solid var(--sheet-line);background:#fff;border-radius:12px;padding:10px 14px;cursor:pointer;text-align:left;color:var(--sheet-ink)}
+.setdeal[aria-pressed="true"]{border-color:var(--sheet-ink)}
+.setdeal .th{display:flex;gap:3px;width:38%;flex:none} .setdeal .th canvas{background:#f0f1ef}
+.setdeal .k{opacity:1;color:var(--sheet-dim)}
+.setdeal b{display:block;font-family:var(--display);font-style:italic;font-weight:900;font-size:28px;line-height:1;text-transform:uppercase;margin:2px 0 4px}
+.setdeal .pr{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap} .setdeal .pr s{color:var(--sheet-dim);font-size:13px} .setdeal .pr .tok{font-size:22px;font-weight:600}
+.setdeal .off{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--orange)}
+.srow{width:100%;display:flex;align-items:center;gap:12px;border:1px solid var(--sheet-line);border-left:3px solid var(--rc);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;margin-top:8px;text-align:left;color:var(--sheet-ink)}
+.srow[aria-pressed="true"]{outline:2px solid var(--sheet-ink);outline-offset:-2px}
+.srow canvas{width:46px;height:56px;flex:none;background:#f0f1ef;border-radius:6px}
+.srow .mid{flex:1;min-width:0} .srow b{display:block;font-family:var(--display);font-style:italic;font-weight:900;font-size:20px;line-height:1.05;text-transform:uppercase}
+.srow .tok{font-size:14px} .srow .own{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#0e6b57}
+.shoplink{display:block;margin:18px auto 4px;background:none;border:0;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--sheet-ink);cursor:pointer}
 .buybar{border-top:1px solid var(--sheet-line);padding:14px max(20px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff}
 .buybar .t{font-weight:800;font-size:15px}
 .buybar .s{font-size:12px;color:var(--sheet-dim)}
@@ -666,7 +706,7 @@ body.touch-ui #keys,body.touch-ui #minimap{display:none}
   <header><h2>Shop</h2><span class="tok" id="tokShop">0</span><button class="close" data-go="home" type="button">Done</button></header>
   <div class="tabs" role="tablist" id="shopTabs"></div>
   <div class="body" id="shopBody"></div>
-  <div class="buybar"><div><div class="t" id="buyName">Pick an item</div><div class="s" id="buySub">Tap an item to try it on</div></div><button class="buy" id="buyBtn" type="button" disabled>Buy</button></div>
+  <div class="buybar"><div><div class="t" id="buyName">Pick a set or an item</div><div class="s" id="buySub">Tap anything to try it on</div></div><button class="buy" id="buyBtn" type="button" disabled>Buy</button></div>
 </div>
 
 <div class="nettag" id="netTag" hidden></div>
@@ -812,22 +852,22 @@ const PARK_HELMETS = PARK_COLS.map(([n, c], k) => ({ id:`park-helmet-${k}`, bran
 const PARK_BOARDS = PARK_COLS.map(([n, c], k) => ({ id:`park-board-${k}`, brand:'Park', name:`Park Board · ${n}`, src:'starter', parkKey:'board', parkIdx:k, colour:c, d:{ kind:'park', a:c, b:shadeHex(c, -0.4), c: isLight(c) ? '#15191d' : '#f4f4f0', style:'stripe' } }));
 const VESTS = [
   ...PARK_VESTS,
-  { id:'fol-forest', brand:'Foolloow', name:'Pro Impact · Forest', price:1200, tier:'Pro', pattern:'rows', rows:9, base:'#1e5d4b', trim:'#0e1513', zip:'#101211', logo:'follow', logoColor:'#e9efe9' },
-  { id:'fol-black', brand:'Foolloow', name:'Basic Impact · Black', price:800, tier:'Basic', pattern:'rows', rows:9, base:'#1c1e20', trim:'#0c0c0c', zip:'#0c0c0c', logo:'follow', logoColor:'#d6d6d6' },
-  { id:'fol-sand', brand:'Foolloow', name:'Basic Impact · Sand', price:900, tier:'Basic', pattern:'rows', rows:9, base:'#c8b48f', trim:'#2a2620', zip:'#2a2620', logo:'follow', logoColor:'#2a2620' },
-  { id:'fol-rust', brand:'Foolloow', name:'Pro Impact · Rust', price:1100, tier:'Pro', pattern:'rows', rows:9, base:'#9a4a2b', trim:'#141414', zip:'#141414', sides:'#171717', logo:'follow', logoColor:'#f1e6da' },
-  { id:'lf-slate', brand:'Liquidy Forces', name:'Comp Vest · Black/Slate', price:1150, tier:'Pro', pattern:'rows', rows:7, base:'#191c28', panel:'#4c4e55', trim:'#111318', zip:'#cfe5dc', zipTape:true, buckle:true, logo:'lf', logoColor:'#f4f4f4' },
-  { id:'lf-teal', brand:'Liquidy Forces', name:'Comp Vest · Navy/Teal', price:950, tier:'Basic', pattern:'rows', rows:7, base:'#152a4a', panel:'#1f8582', trim:'#0e1a2e', zip:'#e9f1f0', zipTape:true, buckle:true, logo:'lf', logoColor:'#ffffff' },
-  { id:'lf-red', brand:'Liquidy Forces', name:'Comp Vest · Black/Red', price:1000, tier:'Pro', pattern:'rows', rows:7, base:'#1b1b1d', panel:'#b8262d', trim:'#0f0f10', zip:'#f0f0f0', zipTape:true, buckle:true, logo:'lf', logoColor:'#ffffff' },
-  { id:'lf-stealth', brand:'Liquidy Forces', name:'Core Vest · Stealth', price:800, tier:'Basic', pattern:'rows', rows:7, base:'#121314', panel:'#26282b', trim:'#0b0b0c', zip:'#8e9499', zipTape:true, buckle:true, logo:'lf', logoColor:'#9ca2a8' },
-  { id:'rx-gold', brand:'Ronixes', name:'Chevron · Black/Gold', price:1200, tier:'Pro', pattern:'chevron', rows:8, base:'#151515', trim:'#c8b08a', zip:'#b8955a', goldZip:true, logo:'ronix', logoColor:'#c9a36a' },
-  { id:'rx-white', brand:'Ronixes', name:'Chevron · White/Black', price:1000, tier:'Pro', pattern:'chevron', rows:8, base:'#e8e6e1', trim:'#151515', zip:'#151515', logo:'ronix', logoColor:'#151515' },
-  { id:'rx-olive', brand:'Ronixes', name:'Chevron · Olive', price:900, tier:'Basic', pattern:'chevron', rows:8, base:'#4b5035', trim:'#c8b08a', zip:'#b8955a', goldZip:true, logo:'ronix', logoColor:'#d8c08f' },
-  { id:'rx-night', brand:'Ronixes', name:'Chevron · Night', price:800, tier:'Basic', pattern:'chevron', rows:8, base:'#1a2233', trim:'#0f1420', zip:'#8fa3c4', logo:'ronix', logoColor:'#9fb2d2' },
-  { id:'my-stone', brand:'Mysticses', name:'Stone Impact Vest', price:1100, tier:'Pro', pattern:'blocks', base:'#dcd8cd', trim:'#d2cdc1', zip:'#151515', inner:'#151515', logo:'mystic', logoColor:'#ffffff' },
-  { id:'my-black', brand:'Mysticses', name:'Block Vest · Black', price:800, tier:'Basic', pattern:'blocks', base:'#1b1b1b', trim:'#232323', zip:'#0d0d0d', inner:'#0d0d0d', logo:'mystic', logoColor:'#ffffff' },
-  { id:'my-olive', brand:'Mysticses', name:'Block Vest · Olive', price:900, tier:'Basic', pattern:'blocks', base:'#5a6046', trim:'#525840', zip:'#151515', inner:'#151515', logo:'mystic', logoColor:'#ffffff' },
-  { id:'my-ocean', brand:'Mysticses', name:'Block Vest · Ocean', price:1050, tier:'Pro', pattern:'blocks', base:'#2b5c7c', trim:'#244f6b', zip:'#0f1a22', inner:'#0f1a22', logo:'mystic', logoColor:'#ffffff' },
+  { id:'fol-forest', brand:'Foolloow', name:'Pro Impact · Forest', price:650, tier:'Pro', pattern:'rows', rows:9, base:'#1e5d4b', trim:'#0e1513', zip:'#101211', logo:'follow', logoColor:'#e9efe9' },
+  { id:'fol-black', brand:'Foolloow', name:'Basic Impact · Black', price:600, tier:'Basic', pattern:'rows', rows:9, base:'#1c1e20', trim:'#0c0c0c', zip:'#0c0c0c', logo:'follow', logoColor:'#d6d6d6' },
+  { id:'fol-sand', brand:'Foolloow', name:'Basic Impact · Sand', price:600, tier:'Basic', pattern:'rows', rows:9, base:'#c8b48f', trim:'#2a2620', zip:'#2a2620', logo:'follow', logoColor:'#2a2620' },
+  { id:'fol-rust', brand:'Foolloow', name:'Pro Impact · Rust', price:700, tier:'Pro', pattern:'rows', rows:9, base:'#9a4a2b', trim:'#141414', zip:'#141414', sides:'#171717', logo:'follow', logoColor:'#f1e6da' },
+  { id:'lf-slate', brand:'Liquidy Forces', name:'Comp Vest · Black/Slate', price:750, tier:'Pro', pattern:'rows', rows:7, base:'#191c28', panel:'#4c4e55', trim:'#111318', zip:'#cfe5dc', zipTape:true, buckle:true, logo:'lf', logoColor:'#f4f4f4' },
+  { id:'lf-teal', brand:'Liquidy Forces', name:'Comp Vest · Navy/Teal', price:700, tier:'Basic', pattern:'rows', rows:7, base:'#152a4a', panel:'#1f8582', trim:'#0e1a2e', zip:'#e9f1f0', zipTape:true, buckle:true, logo:'lf', logoColor:'#ffffff' },
+  { id:'lf-red', brand:'Liquidy Forces', name:'Comp Vest · Black/Red', price:700, tier:'Pro', pattern:'rows', rows:7, base:'#1b1b1d', panel:'#b8262d', trim:'#0f0f10', zip:'#f0f0f0', zipTape:true, buckle:true, logo:'lf', logoColor:'#ffffff' },
+  { id:'lf-stealth', brand:'Liquidy Forces', name:'Core Vest · Stealth', price:600, tier:'Basic', pattern:'rows', rows:7, base:'#121314', panel:'#26282b', trim:'#0b0b0c', zip:'#8e9499', zipTape:true, buckle:true, logo:'lf', logoColor:'#9ca2a8' },
+  { id:'rx-gold', brand:'Ronixes', name:'Chevron · Black/Gold', price:800, tier:'Pro', pattern:'chevron', rows:8, base:'#151515', trim:'#c8b08a', zip:'#b8955a', goldZip:true, logo:'ronix', logoColor:'#c9a36a' },
+  { id:'rx-white', brand:'Ronixes', name:'Chevron · White/Black', price:700, tier:'Pro', pattern:'chevron', rows:8, base:'#e8e6e1', trim:'#151515', zip:'#151515', logo:'ronix', logoColor:'#151515' },
+  { id:'rx-olive', brand:'Ronixes', name:'Chevron · Olive', price:650, tier:'Basic', pattern:'chevron', rows:8, base:'#4b5035', trim:'#c8b08a', zip:'#b8955a', goldZip:true, logo:'ronix', logoColor:'#d8c08f' },
+  { id:'rx-night', brand:'Ronixes', name:'Chevron · Night', price:650, tier:'Basic', pattern:'chevron', rows:8, base:'#1a2233', trim:'#0f1420', zip:'#8fa3c4', logo:'ronix', logoColor:'#9fb2d2' },
+  { id:'my-stone', brand:'Mysticses', name:'Stone Impact Vest', price:700, tier:'Pro', pattern:'blocks', base:'#dcd8cd', trim:'#d2cdc1', zip:'#151515', inner:'#151515', logo:'mystic', logoColor:'#ffffff' },
+  { id:'my-black', brand:'Mysticses', name:'Block Vest · Black', price:600, tier:'Basic', pattern:'blocks', base:'#1b1b1b', trim:'#232323', zip:'#0d0d0d', inner:'#0d0d0d', logo:'mystic', logoColor:'#ffffff' },
+  { id:'my-olive', brand:'Mysticses', name:'Block Vest · Olive', price:600, tier:'Basic', pattern:'blocks', base:'#5a6046', trim:'#525840', zip:'#151515', inner:'#151515', logo:'mystic', logoColor:'#ffffff' },
+  { id:'my-ocean', brand:'Mysticses', name:'Block Vest · Ocean', price:650, tier:'Pro', pattern:'blocks', base:'#2b5c7c', trim:'#244f6b', zip:'#0f1a22', inner:'#0f1a22', logo:'mystic', logoColor:'#ffffff' },
   { id:'fol-pass', brand:'Foolloow', name:'Pass Edition · Teal', price:0, tier:'Pass', src:'pass', pattern:'rows', rows:9, base:'#1f8a8a', trim:'#0e1513', zip:'#101211', logo:'follow', logoColor:'#f4f4f0' },
   { id:'rx-pass', brand:'Ronixes', name:'Pass Edition · Sunset', price:0, tier:'Pass', src:'pass', pattern:'chevron', rows:8, base:'#c8552c', trim:'#1a1a1a', zip:'#d1ad6b', goldZip:true, logo:'ronix', logoColor:'#f6e2b8' },
   { id:'my-pass', brand:'Mysticses', name:'Pass Edition · Coral', price:0, tier:'Pass', src:'pass', pattern:'blocks', base:'#e87a62', trim:'#d86e57', zip:'#151515', inner:'#151515', logo:'mystic', logoColor:'#ffffff' },
@@ -835,63 +875,76 @@ const VESTS = [
   { id:'my-majestic', brand:'Mysticses', name:'Majestic Impact Vest', price:0, tier:'Pass', src:'pass', pattern:'blocks', base:'#5b2a4e', trim:'#4d2342', zip:'#151515', inner:'#151515', logo:'mystic', logoColor:'#ffffff' },
   { id:'fol-pharaoh', brand:'Foolloow', name:'Pharaoh', price:0, tier:'Pass', src:'pass', pattern:'rows', rows:9, base:'#151515', panel:'#c9a14a', trim:'#c9a14a', zip:'#c9a14a', logo:'follow', logoColor:'#e6c46a' },
   { id:'fol-signal', brand:'Foolloow', name:'Signal', price:0, tier:'Free', src:'free', pattern:'rows', rows:9, base:'#e8452c', trim:'#151515', zip:'#151515', logo:'follow', logoColor:'#ffffff' },
-  { id:'fol-primary', brand:'Foolloow', name:'Primary', price:1100, tier:'Pro', pattern:'rows', rows:9, base:'#2348a8', sides:'#e23b2e', trim:'#f2c230', zip:'#151515', logo:'follow', logoColor:'#ffffff' },
-  { id:'lf-ghost', brand:'Liquidy Forces', name:'Ghost Comp', price:1150, tier:'Pro', pattern:'rows', rows:7, base:'#e9ecee', panel:'#9aa3aa', trim:'#c8ced3', zip:'#15191d', zipTape:true, buckle:true, logo:'lf', logoColor:'#15191d' },
+  { id:'fol-primary', brand:'Foolloow', name:'Primary', price:750, tier:'Pro', pattern:'rows', rows:9, base:'#2348a8', sides:'#e23b2e', trim:'#f2c230', zip:'#151515', logo:'follow', logoColor:'#ffffff' },
+  { id:'lf-ghost', brand:'Liquidy Forces', name:'Ghost Comp', price:750, tier:'Pro', pattern:'rows', rows:7, base:'#e9ecee', panel:'#9aa3aa', trim:'#c8ced3', zip:'#15191d', zipTape:true, buckle:true, logo:'lf', logoColor:'#15191d' },
   { id:'lf-spector', brand:'Liquidy Forces', name:'Spector Comp', price:0, tier:'Pass', src:'pass', pattern:'rows', rows:7, base:'#141417', panel:'#6a3fb5', trim:'#0f0f12', zip:'#e6e0f5', zipTape:true, buckle:true, logo:'lf', logoColor:'#ffffff' },
   { id:'rx-party', brand:'Ronixes', name:'Party Impact Vest', price:0, tier:'Free', src:'free', pattern:'chevron', rows:8, base:'#2bb3a8', trim:'#ff5fa2', zip:'#151515', logo:'ronix', logoColor:'#ffffff' },
-  { id:'rx-supreme', brand:'Ronixes', name:'Supreme Impact Vest', price:1250, tier:'Pro', pattern:'chevron', rows:8, base:'#141414', trim:'#b3202a', zip:'#b3202a', logo:'ronix', logoColor:'#e23b44' },
+  { id:'rx-supreme', brand:'Ronixes', name:'Supreme Impact Vest', price:800, tier:'Pro', pattern:'chevron', rows:8, base:'#141414', trim:'#b3202a', zip:'#b3202a', logo:'ronix', logoColor:'#e23b44' },
 ];
 VESTS.forEach(v => { if (!v.src) v.src = 'shop'; v.type = 'vest'; });
 const HELMETS = [
   ...PARK_HELMETS,
-  { id:'my-h-red', brand:'Mysticses', name:'Vandal · Red', d:{ kind:'mystic', base:'#981d26', fade:'#8a4a22' }, rough:0.7, src:'shop', price:900, tier:'Basic' },
-  { id:'my-h-black', brand:'Mysticses', name:'Vandal · Black', d:{ kind:'mystic', base:'#18191b' }, rough:0.7, src:'shop', price:800, tier:'Basic' },
-  { id:'my-h-ocean', brand:'Mysticses', name:'Vandal · Ocean', d:{ kind:'mystic', base:'#1f5a80' }, rough:0.7, src:'shop', price:950, tier:'Basic' },
+  { id:'my-h-red', brand:'Mysticses', name:'Vandal · Red', d:{ kind:'mystic', base:'#981d26', fade:'#8a4a22' }, rough:0.7, src:'shop', price:500, tier:'Basic' },
+  { id:'my-h-black', brand:'Mysticses', name:'Vandal · Black', d:{ kind:'mystic', base:'#18191b' }, rough:0.7, src:'shop', price:400, tier:'Basic' },
+  { id:'my-h-ocean', brand:'Mysticses', name:'Vandal · Ocean', d:{ kind:'mystic', base:'#1f5a80' }, rough:0.7, src:'shop', price:450, tier:'Basic' },
   { id:'my-h-sand', brand:'Mysticses', name:'Vandal · Sand', d:{ kind:'mystic', base:'#cdbb98' }, rough:0.7, src:'pass' },
-  { id:'lf-h-white', brand:'Liquidy Forces', name:'Hero · White', d:{ kind:'lfsolid', base:'#efefea', ink:'#15191d' }, rough:0.45, src:'shop', price:800, tier:'Basic' },
-  { id:'lf-h-doodle', brand:'Liquidy Forces', name:'Hero · Doodle', d:{ kind:'doodle', base:'#161616', ink:'#e6e6df' }, rough:0.5, src:'shop', price:1100, tier:'Pro' },
-  { id:'lf-h-splash', brand:'Liquidy Forces', name:'Hero · Splash', d:{ kind:'splash', base:'#1d2a4a', cols:['#ff4f9a','#25b8ff','#d9f45a','#ffffff'] }, rough:0.45, src:'shop', price:1200, tier:'Pro' },
+  { id:'lf-h-white', brand:'Liquidy Forces', name:'Hero · White', d:{ kind:'lfsolid', base:'#efefea', ink:'#15191d' }, rough:0.45, src:'shop', price:400, tier:'Basic' },
+  { id:'lf-h-doodle', brand:'Liquidy Forces', name:'Hero · Doodle', d:{ kind:'doodle', base:'#161616', ink:'#e6e6df' }, rough:0.5, src:'shop', price:600, tier:'Pro' },
+  { id:'lf-h-splash', brand:'Liquidy Forces', name:'Hero · Splash', d:{ kind:'splash', base:'#1d2a4a', cols:['#ff4f9a','#25b8ff','#d9f45a','#ffffff'] }, rough:0.45, src:'shop', price:600, tier:'Pro' },
   { id:'lf-h-charcoal', brand:'Liquidy Forces', name:'Hero · Charcoal', d:{ kind:'lfsolid', base:'#2c2f33', ink:'#e6e6df' }, rough:0.5, src:'pass' },
   { id:'lf-h-geo', brand:'Liquidy Forces', name:'Hero · Geo', d:{ kind:'geo', base:'#f2f2ee', cols:['#1f8582','#ff6a2b','#15191d','#f2c230'] }, rough:0.45, src:'pass' },
-  { id:'sb-h-flames', brand:'Sandybox', name:'Classic 2.0 · Flames', d:{ kind:'flames', base:'#1c2438', pal:['#ffc23a','#ff7a1f','#e5302a'], line:'#8fd8ff' }, rough:0.55, src:'shop', price:1200, tier:'Pro' },
-  { id:'sb-h-black', brand:'Sandybox', name:'Classic 2.0 · Matte Black', d:{ kind:'sandbox', base:'#141516', logo:'#ff8a2b' }, rough:0.75, src:'shop', price:800, tier:'Basic' },
-  { id:'sb-h-check', brand:'Sandybox', name:'Classic 2.0 · Checker', d:{ kind:'checker', base:'#f2f2ee', alt:'#15191d', logo:'#ff6a2b' }, rough:0.5, src:'shop', price:1000, tier:'Pro' },
+  { id:'sb-h-flames', brand:'Sandybox', name:'Classic 2.0 · Flames', d:{ kind:'flames', base:'#1c2438', pal:['#ffc23a','#ff7a1f','#e5302a'], line:'#8fd8ff' }, rough:0.55, src:'shop', price:600, tier:'Pro' },
+  { id:'sb-h-black', brand:'Sandybox', name:'Classic 2.0 · Matte Black', d:{ kind:'sandbox', base:'#141516', logo:'#ff8a2b' }, rough:0.75, src:'shop', price:400, tier:'Basic' },
+  { id:'sb-h-check', brand:'Sandybox', name:'Classic 2.0 · Checker', d:{ kind:'checker', base:'#f2f2ee', alt:'#15191d', logo:'#ff6a2b' }, rough:0.5, src:'shop', price:550, tier:'Pro' },
   { id:'sb-h-orange', brand:'Sandybox', name:'Classic 2.0 · Orange', d:{ kind:'sandbox', base:'#f07a24', logo:'#1c2438' }, rough:0.55, src:'pass' },
   { id:'sb-h-blueflame', brand:'Sandybox', name:'Classic 2.0 · Blue Flames', d:{ kind:'flames', base:'#111215', pal:['#b8f4ff','#2be0ff','#2a6cff'], line:'#ffffff' }, rough:0.55, src:'pass' },
-  { id:'my-h-mk8x', brand:'Mysticses', name:'MK8X', d:{ kind:'mystic', base:'#2e3338', model:'MK8X', stripe:'#25b8ff' }, rough:0.65, src:'shop', price:1100, tier:'Pro' },
-  { id:'my-h-predator', brand:'Mysticses', name:'Predator', d:{ kind:'mystic', base:'#141414', fade:'#a01b22', model:'PREDATOR' }, rough:0.7, src:'shop', price:1000, tier:'Basic' },
+  { id:'my-h-mk8x', brand:'Mysticses', name:'MK8X', d:{ kind:'mystic', base:'#2e3338', model:'MK8X', stripe:'#25b8ff' }, rough:0.65, src:'shop', price:500, tier:'Pro' },
+  { id:'my-h-predator', brand:'Mysticses', name:'Predator', d:{ kind:'mystic', base:'#141414', fade:'#a01b22', model:'PREDATOR' }, rough:0.7, src:'shop', price:500, tier:'Basic' },
   { id:'my-h-shiznit', brand:'Mysticses', name:'Shiznit', d:{ kind:'mystic', base:'#f2f2ee', ink:'#15191d', model:'SHIZNIT', stripe:'#ff6a2b' }, rough:0.5, src:'pass' },
-  { id:'sb-h-camo', brand:'Sandybox', name:'Classic 2.0 Low Rider · Bermuda Camo', d:{ kind:'camo', base:'#2f5d6e', cols:['#4f8a7a','#1d3a48','#8fc0b0','#c8b48f'], logo:'#ffffff' }, rough:0.7, src:'shop', price:1200, tier:'Pro' },
+  { id:'sb-h-camo', brand:'Sandybox', name:'Classic 2.0 Low Rider · Bermuda Camo', d:{ kind:'camo', base:'#2f5d6e', cols:['#4f8a7a','#1d3a48','#8fc0b0','#c8b48f'], logo:'#ffffff' }, rough:0.7, src:'shop', price:600, tier:'Pro' },
   { id:'sb-h-festival', brand:'Sandybox', name:'Classic 2.0 Low Rider · Festival', d:{ kind:'festival', base:'#f2f2ee', cols:['#ff5fa2','#ffd23a','#33d1c4','#7a5cff','#ff6a2b'], logo:'#15191d' }, rough:0.5, src:'pass' },
-  { id:'sb-h-legend', brand:'Sandybox', name:'Legend Low Rider', d:{ kind:'sandbox', base:'#1c2438', logo:'#c8b48f' }, rough:0.4, src:'shop', price:1100, tier:'Pro' },
+  { id:'sb-h-legend', brand:'Sandybox', name:'Legend Low Rider', d:{ kind:'sandbox', base:'#1c2438', logo:'#c8b48f' }, rough:0.4, src:'shop', price:450, tier:'Pro' },
   { id:'sb-h-icon', brand:'Sandybox', name:'Icon Low Rider', d:{ kind:'sandbox', base:'#eef0f0', logo:'#15191d' }, rough:0.45, src:'free' },
-  { id:'lf-h-nico', brand:'Liquidy Forces', name:'Nico', d:{ kind:'lfsolid', base:'#4b5035', ink:'#f2f2ee' }, rough:0.6, src:'shop', price:950, tier:'Basic' },
+  { id:'lf-h-nico', brand:'Liquidy Forces', name:'Nico', d:{ kind:'lfsolid', base:'#4b5035', ink:'#f2f2ee' }, rough:0.6, src:'shop', price:400, tier:'Basic' },
   { id:'lf-h-flash', brand:'Liquidy Forces', name:'Flash', d:{ kind:'flash', base:'#15191d', ink:'#f2e23a' }, rough:0.5, src:'pass' },
   { id:'lf-h-hero', brand:'Liquidy Forces', name:'Hero · Classic Red', d:{ kind:'lfsolid', base:'#c4282e', ink:'#ffffff' }, rough:0.4, src:'free' },
 ];
 HELMETS.forEach(h => { h.type = 'helmet'; h.color = h.d.base; });
 const BOARDS = [
   ...PARK_BOARDS,
-  { id:'hl-graffiti', brand:'Hyperlight', name:'Graffiti', src:'shop', price:1200, tier:'Pro', d:{ kind:'graffiti', base:'#5ec4ea', ink:'#121212', accent:'#ff2f8e', top:'#121316' } },
-  { id:'hl-guara', brand:'Hyperlight', name:'Guara', src:'shop', price:1150, tier:'Pro', d:{ kind:'guara', base:'#2a3a9a', wood:'#8a5a34', bird:'#0d1030' } },
-  { id:'rx-parks', brand:'Ronixes', name:'Parks Rainbow', src:'shop', price:1100, tier:'Pro', d:{ kind:'parks', stripes:['#6fd0d0','#f6c21c','#f28a1a','#e2401f','#151618'] } },
-  { id:'ss-contrail', brand:'Slingingshot', name:'Contrail', src:'shop', price:1000, tier:'Basic', d:{ kind:'sling', base:'#c9cdd0', s:'#3a3d40', accent:'#f05a24' } },
+  { id:'hl-graffiti', brand:'Hyperlight', name:'Graffiti', src:'shop', price:950, tier:'Pro', d:{ kind:'graffiti', base:'#5ec4ea', ink:'#121212', accent:'#ff2f8e', top:'#121316' } },
+  { id:'hl-guara', brand:'Hyperlight', name:'Guara', src:'shop', price:900, tier:'Pro', d:{ kind:'guara', base:'#2a3a9a', wood:'#8a5a34', bird:'#0d1030' } },
+  { id:'rx-parks', brand:'Ronixes', name:'Parks Rainbow', src:'shop', price:800, tier:'Pro', d:{ kind:'parks', stripes:['#6fd0d0','#f6c21c','#f28a1a','#e2401f','#151618'] } },
+  { id:'ss-contrail', brand:'Slingingshot', name:'Contrail', src:'shop', price:650, tier:'Basic', d:{ kind:'sling', base:'#c9cdd0', s:'#3a3d40', accent:'#f05a24' } },
   { id:'rx-parks-mono', brand:'Ronixes', name:'Parks Mono', src:'pass', d:{ kind:'parks', stripes:['#f2f2ee','#bfbfbb','#7a7a78','#3a3a3a','#151618'] } },
   { id:'hl-pink', brand:'Hyperlight', name:'Pink Static', src:'pass', d:{ kind:'graffiti', base:'#ff86c0', ink:'#141414', accent:'#25b8ff', top:'#1a1a1d' } },
   { id:'ss-sunset', brand:'Slingingshot', name:'Sunset S', src:'pass', d:{ kind:'sling', base:'#f08a5a', grad:'#d9466a', s:'#ffffff', accent:'#ffffff' } },
   { id:'hl-neon', brand:'Hyperlight', name:'Neon Guara', src:'pass', d:{ kind:'guara', base:'#0f6b4f', wood:'#5b3b22', bird:'#05261c', neon:true } },
-  { id:'lf-butterstick', brand:'Liquidy Forces', name:'Butterstick Pro', src:'shop', price:1250, tier:'Pro', d:{ kind:'design', m:'drip', word:'LIQUIDY FORCES', a:'#f3e6c4', b:'#e8d29b', c:'#f6c21c', cols:['#f6c21c','#e8a21a'], ink:'#3a2a1a', top:'#2a2118' } },
+  { id:'lf-butterstick', brand:'Liquidy Forces', name:'Butterstick Pro', src:'shop', price:900, tier:'Pro', d:{ kind:'design', m:'drip', word:'LIQUIDY FORCES', a:'#f3e6c4', b:'#e8d29b', c:'#f6c21c', cols:['#f6c21c','#e8a21a'], ink:'#3a2a1a', top:'#2a2118' } },
   { id:'lf-rdx', brand:'Liquidy Forces', name:'RDX', src:'pass', d:{ kind:'design', m:'stripes', word:'LIQUIDY FORCES', a:'#141518', b:'#1f2226', cols:['#e2401f','#f28a1a'], ink:'#ffffff', top:'#141518' } },
   { id:'lf-trip', brand:'Liquidy Forces', name:'Trip', src:'free', d:{ kind:'design', m:'swirl', word:'LIQUIDY FORCES', a:'#2b1f5c', b:'#5b2a8a', cols:['#ff5fa2','#ffd23a','#33d1c4','#7a5cff'], ink:'#ffffff', top:'#1d1640' } },
-  { id:'hl-murray', brand:'Hyperlight', name:'Murray Pro', src:'shop', price:1300, tier:'Pro', d:{ kind:'design', m:'sunburst', word:'HYPERLIGHT', a:'#1a2a52', b:'#0f1a35', c:'#f2b23a', cols:['#f2b23a'], ink:'#ffffff', top:'#0f1a35' } },
-  { id:'hl-rusty', brand:'Hyperlight', name:'Rusty Pro', src:'shop', price:1200, tier:'Pro', d:{ kind:'design', m:'blocks', word:'HYPERLIGHT', a:'#f2efe6', b:'#e6e1d4', cols:['#2bb3a8','#f2c230','#e2401f','#151618'], ink:'#151618', top:'#202326' } },
+  { id:'hl-murray', brand:'Hyperlight', name:'Murray Pro', src:'shop', price:850, tier:'Pro', d:{ kind:'design', m:'sunburst', word:'HYPERLIGHT', a:'#1a2a52', b:'#0f1a35', c:'#f2b23a', cols:['#f2b23a'], ink:'#ffffff', top:'#0f1a35' } },
+  { id:'hl-rusty', brand:'Hyperlight', name:'Rusty Pro', src:'shop', price:750, tier:'Pro', d:{ kind:'design', m:'blocks', word:'HYPERLIGHT', a:'#f2efe6', b:'#e6e1d4', cols:['#2bb3a8','#f2c230','#e2401f','#151618'], ink:'#151618', top:'#202326' } },
   { id:'hl-cadence', brand:'Hyperlight', name:'Cadence', src:'pass', d:{ kind:'design', m:'floral', word:'HYPERLIGHT', a:'#f7c6d9', b:'#c9a6e8', cols:['#ffffff','#ff7aa8','#8a5cd6'], ink:'#3a1f4a', top:'#3a1f4a' } },
   { id:'hl-codyak', brand:'Hyperlight', name:'Codyak', src:'free', d:{ kind:'design', m:'waves', word:'HYPERLIGHT', a:'#0f4c8a', b:'#1f7ac4', cols:['#ffffff','#8fd8ff'], ink:'#ffffff', top:'#0c2a4a' } },
-  { id:'rx-blackout', brand:'Ronixes', name:'One Blackout', src:'shop', price:1400, tier:'Pro', d:{ kind:'design', m:'blackout', word:'RONIXES', a:'#0c0c0d', b:'#1a1a1c', cols:['#2e2f33'], ink:'#34363b', top:'#0c0c0d' } },
-  { id:'rx-flexbox', brand:'Ronixes', name:'Kinetik Project Flexbox', src:'shop', price:1150, tier:'Pro', d:{ kind:'design', m:'flex', word:'RONIXES', a:'#d9dde0', b:'#b9bfc4', cols:['#25b8ff','#151618'], ink:'#15191d', top:'#1c1f23' } },
+  { id:'rx-blackout', brand:'Ronixes', name:'One Blackout', src:'shop', price:650, tier:'Pro', d:{ kind:'design', m:'blackout', word:'RONIXES', a:'#0c0c0d', b:'#1a1a1c', cols:['#2e2f33'], ink:'#34363b', top:'#0c0c0d' } },
+  { id:'rx-flexbox', brand:'Ronixes', name:'Kinetik Project Flexbox', src:'shop', price:750, tier:'Pro', d:{ kind:'design', m:'flex', word:'RONIXES', a:'#d9dde0', b:'#b9bfc4', cols:['#25b8ff','#151618'], ink:'#15191d', top:'#1c1f23' } },
   { id:'rx-julia', brand:'Ronixes', name:'Julia Rick', src:'pass', d:{ kind:'design', m:'art', word:'RONIXES', a:'#ff8fbf', b:'#3fd0c8', cols:['#ffffff','#ffd23a','#7a2c52'], ink:'#ffffff', top:'#2a1a2e' } },
 ];
 BOARDS.forEach(b => b.type = 'board');
+for (const it of [...VESTS, ...HELMETS, ...BOARDS]) if (it.src === 'shop') it.tier = it.price >= ({ helmet:550, vest:750, board:850 })[it.type] ? 'Pro' : 'Basic';
+// shop sets: board + helmet + vest together, 20% cheaper than buying each piece
+const SETS = [
+  { id:'set-blackout', name:'Blackout', vibe:'All black, nothing loud', col:'#3a3f46', items:['rx-blackout','my-h-black','lf-stealth'] },
+  { id:'set-graffiti', name:'Graffiti Crew', vibe:'Scribbles, skulls and neon pink', col:'#ff2f8e', items:['hl-graffiti','lf-h-doodle','fol-black'] },
+  { id:'set-golden', name:'Golden Hour', vibe:'Butter yellow and gold zips', col:'#c99a3a', items:['lf-butterstick','sb-h-legend','rx-gold'] },
+  { id:'set-deep', name:'Deep Water', vibe:'Navy, ocean and sunburst', col:'#1f5a80', items:['hl-murray','my-h-ocean','my-ocean'] },
+  { id:'set-fire', name:'Firestarter', vibe:'Flames, red and black', col:'#e5302a', items:['ss-contrail','sb-h-flames','rx-supreme'] },
+  { id:'set-camo', name:'Camo Patrol', vibe:'Olive, wood grain and camo', col:'#4f6b37', items:['hl-guara','sb-h-camo','my-olive'] },
+];
+const setLeft = st => st.items.filter(id => !save.owned.includes(id));
+const setFull = st => setLeft(st).reduce((a, id) => a + ITEMS.get(id).price, 0);
+const setPrice = st => Math.round(setFull(st)*0.8/50)*50;
 const ITEMS = new Map([...VESTS, ...HELMETS, ...BOARDS].map(i => [i.id, i]));
 // old starter items became the Park set; every player owns the whole Park set; season 2 of the pass starts fresh
 const PARK_OLD = { 'park-teal':'park-board-0', 'park-night':'park-board-1', 'park-sunset':'park-board-0', 'park-timber':'park-board-0', 'park-orange':'park-vest-2', 'h-white':'park-helmet-7', 'h-black':'park-helmet-1', 'h-grey':'park-helmet-1', 'h-lime':'park-helmet-5', 'h-red':'park-helmet-3' };
@@ -4020,7 +4073,7 @@ function show(id){
   updateTokenLabels();
   if (id === 'home') renderHome();
   if (id === 'locker'){ lockerRider.setOutfit(save.outfit); lockerAuto = true; renderLocker(); }
-  if (id === 'shop'){ shopSel = null; lockerRider.setOutfit(save.outfit); lockerAuto = true; renderShop(); }
+  if (id === 'shop'){ shopSel = null; shopSet = null; lockerRider.setOutfit(save.outfit); lockerAuto = true; renderShop(); }
   if (id === 'pass') renderPass();
   if (id === 'replays') renderReplays();
   if (id === 'leaderboard'){ pushScores(true); renderLeaderboard(); }
@@ -4431,38 +4484,88 @@ function renderLocker(){
     if (o.top !== 'none'){ const c = section(body, 'Colour'); TOPC.forEach(col => c.appendChild(swatch(col, o.topColor === col, () => setOutfit('topColor', col)))); }
   } else if (lockerTab === 'Shorts'){ const c = section(body, 'Board shorts'); SHORTC.forEach(col => c.appendChild(swatch(col, o.shorts === col, () => setOutfit('shorts', col)))); }
 }
-// ---- shop
-const SHOP_TABS = ['Boards','Vests','Helmets'];
-let shopTab = 'Boards', shopSel = null, shopBrand = 'All';
-function shopList(){ return (shopTab === 'Boards' ? BOARDS : shopTab === 'Vests' ? VESTS : HELMETS).filter(i => i.src === 'shop'); }
+// ---- shop: sets (board + helmet + vest) and single pieces, everything tried on the rider on the left
+const SHOP_TABS = ['Featured','Boards','Helmets','Vests'];
+const TYPE_LBL = { board:'Board', helmet:'Helmet', vest:'Vest' };
+let shopTab = 'Featured', shopSel = null, shopSet = null, shopBrand = 'All';
+function shopList(){ return (shopTab === 'Boards' ? BOARDS : shopTab === 'Vests' ? VESTS : shopTab === 'Helmets' ? HELMETS : [...BOARDS, ...HELMETS, ...VESTS]).filter(i => i.src === 'shop'); }
+const thumb = (id, w = 200, h = 240) => { const cv = mkCanvas(w, h); drawItemThumb(cv, id); return cv; };
+function tryOn(ids){ const o = { ...save.outfit }; for (const id of ids){ const it = ITEMS.get(id); if (it){ o[it.type] = id; if (it.type === 'helmet') o.head = 'helmet'; } } lockerRider.setOutfit(o); }
+function shopCard(it){
+  const own = save.owned.includes(it.id), b = el('button', 'scard ' + (it.tier === 'Pro' ? 'pro' : 'basic')); b.type = 'button'; b.setAttribute('aria-pressed', String(shopSel === it.id));
+  b.appendChild(own ? el('span', 'chip-pr own', 'Owned') : el('span', 'chip-pr tok', it.price.toLocaleString()));
+  b.append(thumb(it.id), el('div', 'rar', `${it.tier} · ${TYPE_LBL[it.type]}`), el('div', 'nm', it.name), el('div', 'br', it.brand));
+  b.addEventListener('click', () => { shopSel = it.id; tryOn([it.id]); renderShop(); }); return b;
+}
+function setCard(st){
+  const b = el('button', 'setcard'); b.type = 'button'; b.style.setProperty('--sc', st.col);
+  const left = setLeft(st), chip = el('span', 'chip-pr' + (left.length ? ' tok' : ' own'));
+  if (left.length){ chip.textContent = setPrice(st).toLocaleString(); chip.appendChild(el('span', 'lb', 'SET')); } else chip.textContent = 'Owned';
+  const th = el('div', 'th'); st.items.forEach(id => th.appendChild(thumb(id))); b.append(chip, th, el('div', 'k', 'Board + helmet + vest'), el('b', null, st.name));
+  b.addEventListener('click', () => { shopSet = st.id; shopSel = null; tryOn(st.items); renderShop(); $('shopBody').scrollTop = 0; }); return b;
+}
+function renderSetPage(body, st){
+  const back = el('button', 'shopback', '‹ Shop'); back.type = 'button'; back.addEventListener('click', () => { shopSet = null; shopSel = null; lockerRider.setOutfit(save.outfit); renderShop(); }); body.appendChild(back);
+  const ban = el('div', 'setban'); ban.style.setProperty('--sc', st.col); ban.append(el('div', 'k', 'The set · 3 pieces'), el('b', null, st.name), el('p', null, st.vibe)); body.appendChild(ban);
+  const left = setLeft(st), deal = el('button', 'setdeal'); deal.type = 'button'; deal.setAttribute('aria-pressed', String(!shopSel));
+  const th = el('div', 'th'); st.items.forEach(id => th.appendChild(thumb(id, 120, 144)));
+  const info = el('div'); info.append(el('div', 'k', `${st.items.length} items · board, helmet, vest`), el('b', null, left.length ? 'The whole set' : 'You own this set'));
+  const pr = el('div', 'pr');
+  if (left.length){ pr.append(el('s', null, setFull(st).toLocaleString()), el('span', 'tok', setPrice(st).toLocaleString()), el('span', 'off', `${Math.round(100 - setPrice(st)/setFull(st)*100)}% OFF`)); }
+  else pr.appendChild(el('span', 'off', 'OWNED'));
+  info.appendChild(pr); deal.append(th, info); deal.addEventListener('click', () => { shopSel = null; tryOn(st.items); renderShop(); }); body.appendChild(deal);
+  body.appendChild(el('div', 'sec', `Every piece, sold alone · ${st.items.length}`));
+  for (const id of st.items){ const it = ITEMS.get(id), own = save.owned.includes(id), r = el('button', 'srow ' + (it.tier === 'Pro' ? 'pro' : 'basic')); r.type = 'button'; r.setAttribute('aria-pressed', String(shopSel === id));
+    const mid = el('div', 'mid'); mid.append(el('b', null, it.name), el('div', 'rar', `${it.tier} · ${TYPE_LBL[it.type]} · ${it.brand}`));
+    r.append(thumb(id, 92, 112), mid, own ? el('span', 'own', 'Owned') : el('span', 'tok', it.price.toLocaleString()));
+    r.addEventListener('click', () => { shopSel = id; tryOn([id]); renderShop(); }); body.appendChild(r); }
+  const l = el('button', 'shoplink', 'Earn tokens in the season pass ↗'); l.type = 'button'; l.addEventListener('click', () => show('pass')); body.appendChild(l);
+}
 function renderShop(){
-  tabs($('shopTabs'), SHOP_TABS, shopTab, t => { shopTab = t; shopSel = null; shopBrand = 'All'; renderShop(); });
+  tabs($('shopTabs'), SHOP_TABS, shopTab, t => { shopTab = t; shopSel = null; shopSet = null; shopBrand = 'All'; lockerRider.setOutfit(save.outfit); renderShop(); });
   const body = $('shopBody'); body.replaceChildren();
-  const items = shopList(), brands = ['All', ...new Set(items.map(i => i.brand))];
-  if (brands.length > 2){ const o = section(body, 'Brand'); brands.forEach(b => o.appendChild(optBtn(b, shopBrand === b, () => { shopBrand = b; renderShop(); }))); }
-  body.appendChild(el('div', 'sec', shopTab === 'Boards' ? 'Exclusive boards · more designs in the season pass' : 'In stock'));
-  const g = el('div', 'vgrid'); body.appendChild(g);
-  for (const it of items.filter(i => shopBrand === 'All' || i.brand === shopBrand)){
-    const ex = el('div', 'ex'), own = save.owned.includes(it.id);
-    if (own) ex.appendChild(el('span', 'badge own', 'Owned'));
-    else { ex.appendChild(el('span', 'badge ' + (it.tier === 'Pro' ? 'pro' : 'basic'), it.tier || 'Basic')); ex.appendChild(el('span', 'pr tok', it.price.toLocaleString())); }
-    g.appendChild(itemCard(it, shopSel === it.id, () => { shopSel = it.id; const key = it.type; lockerRider.setOutfit({ ...save.outfit, [key]: it.id, head: it.type === 'helmet' ? 'helmet' : save.outfit.head }); renderShop(); }, ex));
+  const st = SETS.find(x => x.id === shopSet);
+  if (st){ renderSetPage(body, st); updateBuyBar(); return; }
+  const head = (big, small) => { const h = el('div', 'shopsec'); h.append(el('b', null, big), el('span', null, small)); body.appendChild(h); };
+  if (shopTab === 'Featured'){
+    head('Sets', 'Board, helmet and vest · 20% off');
+    const sg = el('div', 'setgrid'); body.appendChild(sg); SETS.forEach(x => sg.appendChild(setCard(x)));
+    head('Items', 'Helmets 400–600 · vests 600–800 · boards 600–1,000');
+    const g = el('div', 'shopgrid'); body.appendChild(g);
+    const pick = [...BOARDS, ...HELMETS, ...VESTS].filter(i => i.src === 'shop' && !save.owned.includes(i.id)).sort((a, b) => b.price - a.price);
+    (pick.length ? pick : shopList()).slice(0, 12).forEach(it => g.appendChild(shopCard(it)));
+    const l = el('button', 'shoplink', 'See every board, helmet and vest in the tabs above'); l.type = 'button'; body.appendChild(l);
+  } else {
+    const items = shopList(), brands = ['All', ...new Set(items.map(i => i.brand))];
+    if (brands.length > 2){ const o = section(body, 'Brand'); brands.forEach(b => o.appendChild(optBtn(b, shopBrand === b, () => { shopBrand = b; renderShop(); }))); }
+    head(shopTab, `${items.length} in stock · more in the season pass`);
+    const g = el('div', 'shopgrid'); body.appendChild(g);
+    for (const it of items.filter(i => shopBrand === 'All' || i.brand === shopBrand).sort((a, b) => a.price - b.price)) g.appendChild(shopCard(it));
   }
   updateBuyBar();
 }
 function updateBuyBar(){
-  const it = ITEMS.get(shopSel), btn = $('buyBtn');
-  if (!it){ $('buyName').textContent = 'Pick an item'; $('buySub').textContent = 'Tap an item to try it on'; btn.disabled = true; btn.textContent = 'Buy'; return; }
-  const own = save.owned.includes(it.id), wearing = save.outfit[it.type] === it.id;
-  $('buyName').textContent = `${it.brand} · ${it.name}`;
-  if (own){ $('buySub').textContent = wearing ? 'Equipped' : 'In your locker'; btn.disabled = wearing; btn.textContent = wearing ? 'Equipped' : 'Equip'; }
-  else if (save.tokens >= it.price){ $('buySub').textContent = `${it.tier || 'Basic'} · ${it.price.toLocaleString()} tokens`; btn.disabled = false; btn.textContent = `Buy for ${it.price.toLocaleString()}`; }
-  else { $('buySub').textContent = `You need ${(it.price - save.tokens).toLocaleString()} more tokens. Tokens come from the season pass or the + button.`; btn.disabled = true; btn.textContent = `${it.price.toLocaleString()} tokens`; }
+  const btn = $('buyBtn'), st = SETS.find(x => x.id === shopSet), it = ITEMS.get(shopSel);
+  const priceFor = (name, sub, price, own, wearing) => {
+    $('buyName').textContent = name;
+    if (own){ $('buySub').textContent = wearing ? 'Equipped' : 'In your locker'; btn.disabled = wearing; btn.textContent = wearing ? 'Equipped' : 'Equip'; btn.dataset.act = 'equip'; }
+    else if (save.tokens >= price){ $('buySub').textContent = sub; btn.disabled = false; btn.textContent = `Buy for ${price.toLocaleString()}`; btn.dataset.act = 'buy'; }
+    else { $('buySub').textContent = `${(price - save.tokens).toLocaleString()} more tokens needed · earn them in the pass`; btn.disabled = false; btn.textContent = 'Get tokens +'; btn.dataset.act = 'tokens'; }
+  };
+  if (st && !it){ const left = setLeft(st); priceFor(`${st.name} set`, `3 pieces · ${setFull(st).toLocaleString()} if bought alone`, setPrice(st), !left.length, st.items.every(id => Object.values(save.outfit).includes(id))); return; }
+  if (!it){ $('buyName').textContent = 'Pick a set or an item'; $('buySub').textContent = 'Tap anything to try it on'; btn.disabled = true; btn.textContent = 'Buy'; btn.dataset.act = ''; return; }
+  priceFor(`${it.brand} · ${it.name}`, `${it.tier} · ${TYPE_LBL[it.type]} · ${it.price.toLocaleString()} tokens`, it.price, save.owned.includes(it.id), save.outfit[it.type] === it.id);
 }
 $('buyBtn').addEventListener('click', () => {
-  const it = ITEMS.get(shopSel); if (!it) return;
-  if (!save.owned.includes(it.id)){ if (save.tokens < it.price) return; save.tokens -= it.price; save.owned.push(it.id); save.stats.buys = (save.stats.buys||0) + 1; save.stats.spent = (save.stats.spent||0) + it.price; toast(`Bought ${it.name}.`); }
-  save.outfit[it.type] = it.id; if (it.type === 'helmet') save.outfit.head = 'helmet';
+  const btn = $('buyBtn'), st = SETS.find(x => x.id === shopSet), it = ITEMS.get(shopSel);
+  if (btn.dataset.act === 'tokens') return openTokenStore();
+  const ids = it ? [it.id] : st ? st.items : []; if (!ids.length) return;
+  if (btn.dataset.act === 'buy'){
+    const price = it ? it.price : setPrice(st), left = ids.filter(id => !save.owned.includes(id)); if (save.tokens < price || !left.length) return;
+    save.tokens -= price; left.forEach(id => save.owned.push(id)); save.stats.buys = (save.stats.buys||0) + 1; save.stats.spent = (save.stats.spent||0) + price;
+    toast(it ? `Bought ${it.name}.` : `Bought the ${st.name} set.`);
+  }
+  for (const id of ids){ const x = ITEMS.get(id); save.outfit[x.type] = id; if (x.type === 'helmet') save.outfit.head = 'helmet'; }
   persist(); lockerRider.setOutfit(save.outfit); updateTokenLabels(); renderShop();
 });
 let dragX = null, lockerSpin = 0, lockerAuto = true;
