@@ -524,7 +524,7 @@ body.touch-ui #keys,body.touch-ui #minimap{display:none}
       <label><span class="lbl">Password</span><input class="txt" id="acctPass" type="password" maxlength="100" autocomplete="new-password" placeholder="At least 8 characters"></label>
       <button class="btn" id="acctCreate" type="submit">Create account</button>
     </form>
-    <button class="linkbtn" id="acctForgot" type="button" hidden>Forgot password?</button>
+    <button class="linkbtn" id="acctForgot" type="button" hidden>Forgot password?</button><button class="linkbtn" id="acctBack" type="button" hidden>‹ Back to sign in</button>
     <p class="note acctmsg" id="acctMsg" role="status"></p>
     <div class="guestrow"><button class="linkbtn" id="acctGuest" type="button">Play as guest</button></div>
   </div>
@@ -3522,10 +3522,13 @@ function needAccount(next){
 function setAuthMode(m){
   authMode = m;
   $('tabCreate').setAttribute('aria-pressed', String(m === 'create')); $('tabSign').setAttribute('aria-pressed', String(m === 'sign'));
-  $('acctIn').parentElement.hidden = m !== 'create'; $('mailRow').hidden = m === 'reset';
-  $('acctForgot').hidden = m !== 'sign'; document.querySelector('#account .authtabs').hidden = m === 'reset';
-  $('acctTitle').textContent = m === 'create' ? 'Create your account' : m === 'sign' ? 'Sign in' : 'Set a new password';
-  $('acctCreate').textContent = m === 'create' ? 'Create account' : m === 'sign' ? 'Sign in' : 'Save new password';
+  $('acctIn').parentElement.hidden = m !== 'create'; $('mailRow').hidden = m === 'reset'; $('acctPass').parentElement.hidden = m === 'forgot';
+  $('acctForgot').hidden = m !== 'sign'; $('acctBack').hidden = m !== 'forgot';
+  document.querySelector('#account .authtabs').hidden = m === 'reset' || m === 'forgot';
+  $('acctTitle').textContent = { create:'Create your account', sign:'Sign in', forgot:'Reset your password', reset:'Set a new password' }[m];
+  $('acctCreate').textContent = { create:'Create account', sign:'Sign in', forgot:'Send reset link', reset:'Save new password' }[m];
+  document.querySelector('#account .sub').textContent = m === 'forgot' ? 'Type the email address of your account and we will send you a link to make a new password.'
+    : m === 'reset' ? 'Choose a new password for your account.' : 'An account keeps your scores, pass progress, tokens and gear on every device, puts you on the leaderboards and lets you ride in parties.';
   $('acctPass').autocomplete = m === 'sign' ? 'current-password' : 'new-password';
   $('acctPass').placeholder = m === 'reset' ? 'Your new password (8+ characters)' : 'At least 8 characters';
   $('acctMsg').textContent = ''; $('acctMsg').className = 'note acctmsg';
@@ -3549,6 +3552,18 @@ async function submitAuth(){
       if (data && data.user) await onSignedIn(data.user, false);
       toast('New password saved. You are signed in.'); show('home');
     } catch(e){ reportGlitch(e, 'reset'); bad('Something went wrong. Try again in a moment.'); }
+    return;
+  }
+  if (authMode === 'forgot'){
+    if (!MAIL_RE.test(mail)){ $('acctMail').focus(); return bad('Type the email address of your account.'); }
+    btn.disabled = true; msg.className = 'note acctmsg'; msg.textContent = 'Sending…';
+    await netReady; if (!db) return bad('Online accounts are offline right now. Try again in a moment.');
+    try {
+      const { error } = await db.auth.resetPasswordForEmail(mail, { redirectTo: location.origin + location.pathname });
+      if (error) return bad(/rate|seconds|limit/i.test(error.message || '') ? 'Too many emails in a short time. Wait a few minutes, then try again.' : (error.message || 'Could not send the email.'));
+      btn.disabled = false; msg.className = 'note acctmsg';
+      msg.textContent = `Sent! If ${mail} has a Wakeside account, a reset link is on its way. Open the email and tap the link to choose a new password. Check your spam folder if you can't find it.`;
+    } catch(e){ reportGlitch(e, 'reset email'); bad('Something went wrong. Try again in a moment.'); }
     return;
   }
   if (authMode === 'create' && !NAME_RE.test(name)) return bad('Usernames use 3 to 16 letters, numbers or underscores.');
@@ -3576,15 +3591,8 @@ async function submitAuth(){
   } catch(e){ reportGlitch(e, 'account'); bad('Something went wrong. Try again in a moment.'); }
 }
 $('acctForm').addEventListener('submit', e => { e.preventDefault(); submitAuth(); });
-$('acctForgot').addEventListener('click', async () => {
-  const mail = $('acctMail').value.trim(), msg = $('acctMsg');
-  if (!MAIL_RE.test(mail)){ msg.className = 'note acctmsg bad'; msg.textContent = 'Type your email above first, then tap Forgot password.'; $('acctMail').focus(); return; }
-  await netReady; if (!db){ msg.className = 'note acctmsg bad'; msg.textContent = 'Online accounts are offline right now. Try again in a moment.'; return; }
-  msg.className = 'note acctmsg'; msg.textContent = 'Sending…';
-  const { error } = await db.auth.resetPasswordForEmail(mail, { redirectTo: location.origin + location.pathname });
-  if (error){ msg.className = 'note acctmsg bad'; msg.textContent = /rate|seconds|limit/i.test(error.message || '') ? 'Too many emails in a short time. Wait a little, then try again.' : (error.message || 'Could not send the email.'); return; }
-  msg.textContent = `If there's an account for ${mail}, we've sent a link to reset your password. Open it on this device.`;
-});
+$('acctForgot').addEventListener('click', () => { setAuthMode('forgot'); $('acctMail').focus(); });
+$('acctBack').addEventListener('click', () => setAuthMode('sign'));
 $('acctGuest').addEventListener('click', () => openDialog('Play as a guest?', 'Your progress is saved on this device only, and you will not appear on the leaderboards or in parties. Create an account to keep everything online and on every device.', () => {
   acct.mode = 'guest'; toast('Playing as guest. Progress is saved on this device.');
   const f = afterAccount; afterAccount = null; if (f) f(); else show('home');
