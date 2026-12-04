@@ -316,6 +316,20 @@ body.studio .navright{display:none}
 .tokcard .buy:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
 .tokfoot{color:var(--ink-dim);font-size:13px;margin-top:16px}
 #glitch{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;max-width:min(680px,calc(100vw - 24px));background:#3a0d16;border:1px solid #ff4d5e;color:#ffd7dc;border-radius:8px;padding:8px 12px;font-family:var(--mono);font-size:12px;line-height:1.4;pointer-events:none;word-break:break-word}
+/* trick read-out: smaller, on the left side */
+body #trick{left:max(28px,env(safe-area-inset-left,0px));top:36%;transform:none;text-align:left;width:min(46vw,520px)}
+#trick #trickName{font-size:clamp(24px,3.3vw,42px);line-height:1.02;text-wrap:balance}
+#trick.bail #trickName{font-size:clamp(34px,5vw,62px)}
+#trick #trickPts{font-size:clamp(22px,3vw,38px);margin-top:4px}
+#trick #trickBreak{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:1px;margin-top:6px;font-family:var(--graf);font-size:clamp(13px,1.55vw,19px);letter-spacing:.02em;text-transform:uppercase}
+#trick #trickBreak span{background:none;padding:0;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#trick #trickGrade{background:none!important;padding:0;margin:0 0 2px;font-size:clamp(13px,1.6vw,19px)}
+#trick #trickGrade.perfect{color:var(--lime)} #trick #trickGrade.clean{color:#fff} #trick #trickGrade.sketchy{color:#ff6b6b}
+#trick #trickHype{font-size:clamp(16px,2.2vw,26px);transform:rotate(-4deg);transform-origin:left center}
+#trick .pop{transform-origin:left center}
+body #trick{display:flex;flex-direction:column;align-items:flex-start}
+#trick #trickHype{order:0} #trick #trickName{order:1} #trick #trickPts{order:2} #trick #trickBreak{order:3} #trick #trickGrade{order:4;margin-top:4px}
+@media (max-width:760px){ body #trick{top:30%;width:min(70vw,420px)} }
 .keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 22px;font-size:14px}
 .keys div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
 .keys kbd{font-family:var(--mono);font-size:12px;color:var(--lime);white-space:nowrap}
@@ -1645,12 +1659,12 @@ function nearestS(x, z){
 // =====================================================================
 const MAPS = {
   golden: {
-    name:'Golden Sands', blurb:'Sandy lake, white park: double kickers, pool funbox, sunken car, mega funbox, long rails and tubes',
+    name:'Golden Sands', blurb:'Sandy lake, white park: kicker boxes, gap box, big pool funbox with rails, roller, box-to-rail and rail garden',
     light:{ elev:17, azim:228, sun:'#ffd9a8', sunI:3.0, exposure:0.5, sky:[8,2.4,0.007,0.86], hemi:['#ffe9c9','#6d6440',0.45], fog:'#e6d5b6', fogD:0.00072, water:{ deep:'#2f6a68', scatter:'#7fc0b0', shallow:'#8fb39a', horizon:'#f0dfc4', zenith:'#86a9c6' } },
     lake:{ cx:0, cz:0, hx:140, hz:82, r:42 }, corners:[[-96,-36],[96,-36],[97,36],[-95,36]],
     land:{ wet:'#8d7650', sand:'#dcbd84', grass:'#a29a55', dark:'#6a7036', hill:3, mountains:false, trees:'poplar' },
     theme:{ top:'#eef1f3', side:'#f4f6f7', trim:'#1d3c70' },
-    cycle:['quadkick','olliebox','combo','minikick','longrail','car','shortbox','funbox','bigkicker','longtube','double','stepup','pipe','megafun','kicker','rail','table','ollierail']
+    cycle:['quadkick','kickerbox','combo','connect','gapbox','car','roller','railgarden','bigkicker','crosstube','minikick','longtube','double','megafun','kicker','stepup','ollierail','longrail']
   },
   pine: {
     name:'Pine Hollow', blurb:'Cold mountain lake: long rails and tubes, rainbow, kink, A-frame, sunken car and pool funbox',
@@ -1724,7 +1738,7 @@ const OM = {
   white: new THREE.MeshStandardMaterial({ color:'#f2f1ec', roughness:0.8 }), roof: new THREE.MeshStandardMaterial({ color:'#3a3f44', roughness:0.8 }),
   windowGlow: new THREE.MeshStandardMaterial({ color:'#ffd9a0', emissive:'#ffb060', emissiveIntensity:1.2 }),
 };
-const ONLINE = new Set(['kicker','bigkicker','slider','double','table','funbox','stepup','megafun','quadkick','minikick']);
+const ONLINE = new Set(['kicker','bigkicker','slider','double','table','funbox','stepup','megafun','quadkick','minikick','combo','kickerbox','gapbox','roller']);
 function profileMesh(len, w, hfn, matSide, matTop, steps=24){
   const s = new THREE.Shape(); s.moveTo(0,-0.45); s.lineTo(0, hfn(0)); for (let i=1;i<=steps;i++){ const u = i/steps*len; s.lineTo(u, hfn(u)); } s.lineTo(len,-0.45); s.closePath();
   const g = new THREE.ExtrudeGeometry(s, { depth:w, bevelEnabled:false, steps:1 }); g.translate(0,0,-w/2); g.rotateY(Math.PI/2); g.computeVertexNormals();
@@ -1745,7 +1759,7 @@ function railMesh(ob, u0, len, topFn, r=0.07, v0=0){
 }
 function makeObstacle(kind, o, d){
   const ob = { kind, o:new V3(o.x,0,o.z), d:new V3(d.x,0,d.z), l:new V3(-d.z,0,d.x), ramps:[], grinds:[], mesh:new THREE.Group(), label:'', uMax:0 };
-  const LBL = { kicker:'Kicker', bigkicker:'Big Kicker', slider:'Slider Kicker', double:'Double Kicker', table:'Table-top', funbox:'Funbox', box:'Flat Box', rail:'Rail', tube:'Tube', rainbow:'Rainbow Rail', aframe:'A-frame', ollierail:'Ollie Rail', olliebox:'Ollie Box', pipe:'Pipe', kink:'Kink Rail', quadkick:'Kicker Choice', minikick:'Mini Kicker', shortbox:'Short Box', car:'Sunken Car', combo:'Pool Funbox', stepup:'Step-up', megafun:'Mega Funbox', longtube:'Long Tube', longrail:'Long Rail' };
+  const LBL = { kicker:'Kicker', bigkicker:'Big Kicker', slider:'Slider Kicker', double:'Double Kicker', table:'Table-top', funbox:'Funbox', box:'Flat Box', rail:'Rail', tube:'Tube', rainbow:'Rainbow Rail', aframe:'A-frame', ollierail:'Ollie Rail', olliebox:'Ollie Box', pipe:'Pipe', kink:'Kink Rail', kickerbox:'Kicker Box', gapbox:'Gap Box', roller:'Roller', connect:'Box to Rail', railgarden:'Rail Garden', crosstube:'Cross Tube', quadkick:'Kicker Choice', minikick:'Mini Kicker', shortbox:'Short Box', car:'Sunken Car', combo:'Pool Funbox', stepup:'Step-up', megafun:'Mega Funbox', longtube:'Long Tube', longrail:'Long Rail' };
   ob.label = LBL[kind] || kind;
   const grind = (u0,u1,v0,top,tol,hit,ollie) => ob.grinds.push({ u0, u1, v0, top, tol: tol*1.7 + 0.15, hitR:hit*0.8, label:ob.label, ollie:!!ollie });
   const box = (w, h, l, x0, y0, z0, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mat); m.position.set(x0, y0, z0); m.castShadow = true; m.receiveShadow = true; ob.mesh.add(m); return m; };
@@ -1761,15 +1775,48 @@ function makeObstacle(kind, o, d){
     for (const sx of [-0.6, 0.6]){ const hl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), OM.chrome); hl.position.set(sx, 0.45, 0.01); ob.mesh.add(hl); }
   }
   else if (kind === 'combo'){
-    // ramp up onto a deck, hop a long pool, then ollie from the far deck onto a 24 m rail
-    const h = 0.9, fn = u => u < 3 ? RAMP_BASE + (h-RAMP_BASE)*Math.pow(u/3,1.3) : h, P0 = 5, PL = 5;
-    addSurface(ob, 0, P0, 0, 3.4, fn, false);
-    ob.ramps.push({ u0:P0, len:PL, v0:0, w:3.0, h:()=>0.45 });
-    addSurface(ob, P0+PL, 1.2, 0, 3.4, () => h, false);
-    for (const sx of [-1.6, 1.6]) box(0.2, h + 0.45, PL, sx, (h - 0.45)/2, -(P0 + PL/2), OM.side);
-    box(3.4, 0.9, PL, 0, 0.0, -(P0 + PL/2), OM.side);
-    const pw = new THREE.Mesh(new THREE.PlaneGeometry(3.0, PL), OM.pool); pw.rotation.x = -Math.PI/2; pw.position.set(0, 0.455, -(P0 + PL/2)); ob.mesh.add(pw);
-    const r0 = P0 + PL + 1.2, top = () => 1.15; grind(r0, r0 + 24, 0, top, 0.45, 0.25, true); railMesh(ob, r0, 24, top);
+    // wide funbox with a big pool in the middle and a rail along each side of the pool (ride up, ollie onto a rail, grind past the pool)
+    const h = 0.9, W = 5.6, P0 = 4, PL = 8, PW = 3.0, side = (W - PW)/2;
+    addSurface(ob, 0, 3, 0, W, u => RAMP_BASE + (h - RAMP_BASE)*Math.pow(u/3, 1.3), false);
+    addSurface(ob, 3, P0 - 3, 0, W, () => h, false);
+    for (const sx of [-1, 1]) addSurface(ob, P0, PL, sx*(PW/2 + side/2), side, () => h, false);
+    ob.ramps.push({ u0:P0, len:PL, v0:0, w:PW, h:()=>0.45 });
+    addSurface(ob, P0 + PL, 1, 0, W, () => h, false);
+    addSurface(ob, P0 + PL + 1, 3, 0, W, u => h - (h - RAMP_BASE)*Math.pow(u/3, 0.8), false);
+    box(PW, 0.9, PL, 0, 0.0, -(P0 + PL/2), OM.side);
+    const pw = new THREE.Mesh(new THREE.PlaneGeometry(PW - 0.1, PL - 0.1), OM.pool); pw.rotation.x = -Math.PI/2; pw.position.set(0, 0.455, -(P0 + PL/2)); ob.mesh.add(pw);
+    for (const sx of [-1, 1]){ const v = sx*(PW/2 + 0.12), top = () => 1.38; grind(P0 - 0.4, P0 + PL + 0.4, v, top, 0.4, 0.22, true); railMesh(ob, P0 - 0.4, PL + 0.8, top, 0.07, v); }
+  }
+  else if (kind === 'kickerbox'){
+    // kicker onto a flat box, then pop up onto a taller block with a rail along its top edge
+    addSurface(ob, 0, 4, 0, 3.0, u => RAMP_BASE + (0.75 - RAMP_BASE)*Math.pow(u/4, 1.25), false);
+    addSurface(ob, 4, 4, 0, 3.0, () => 0.75, false);
+    addSurface(ob, 8, 5, 0, 3.0, () => 1.35, true);
+    const top = () => 1.55; grind(8.2, 12.8, 1.15, top, 0.35, 0.2, true); railMesh(ob, 8.2, 4.6, top, 0.07, 1.15);
+  }
+  else if (kind === 'gapbox'){
+    // curved kicker, a gap of water, then a box to land on or slide
+    addSurface(ob, 0, 3.6, 0, 2.6, kickFn(3.6, 1.05, 1.8));
+    addSurface(ob, 6.2, 5, 0, 2.4, () => 1.0, false);
+    grind(6.4, 11, 0, () => 1.0, 0.7, 0.5, true);
+  }
+  else if (kind === 'roller'){
+    // a big rounded funbox: ride over the hump or pop off its top
+    addSurface(ob, 0, 7, 0, 4.2, u => RAMP_BASE + (1.05 - RAMP_BASE)*Math.pow(Math.sin(Math.PI*clamp(u/7, 0, 1)), 0.9), false);
+  }
+  else if (kind === 'connect'){
+    // a box that flows straight into a rail: one long slide, box then rail
+    addSurface(ob, 0, 2.6, 0, 1.4, kickFn(2.6, 0.55, 1.15));
+    const top = () => 0.55; grind(2.6, 20.6, 0, top, 0.55, 0.4, false);
+    const m = profileMesh(6, 0.8, () => 0.55, OM.trim, OM.hdpe, 6); m.position.set(0, 0, -2.6); ob.mesh.add(m);
+    railMesh(ob, 8.6, 12, top, 0.07, 0);
+  }
+  else if (kind === 'railgarden'){
+    // a rail that steps down (flat, down, flat) with a second rail beside it to transfer onto
+    addSurface(ob, 0, 3, 0, 1.3, kickFn(3, 1.0, 1.15));
+    const top = u => { const f = u - 3; return f < 6 ? 1.0 : f < 10 ? 1.0 - 0.45*(f - 6)/4 : 0.55; };
+    grind(3, 18, 0, top, 0.45, 0.28, false); railMesh(ob, 3, 15, top, 0.07, 0);
+    const top2 = () => 0.85; grind(7, 19, 2.3, top2, 0.4, 0.25, true); railMesh(ob, 7, 12, top2, 0.07, 2.3);
   }
   else if (kind === 'quadkick'){
     // two kickers each side of the cable line, small inside and big outside: pick your side and your size
@@ -1802,7 +1849,7 @@ function makeObstacle(kind, o, d){
       box:{ entry:2.6, top:0.5, len:14, w:0.7, tol:0.55, hit:0.45 }, rail:{ entry:3.0, top:0.85, len:30, w:0.12, tol:0.45, hit:0.28 },
       tube:{ entry:2.4, top:0.62, len:11, w:0.84, tol:0.6, hit:0.5 }, rainbow:{ entry:2.6, top:0.6, len:14, w:0.12, tol:0.45, hit:0.3 },
       aframe:{ entry:2.4, top:0.45, len:11, w:0.62, tol:0.55, hit:0.45 }, kink:{ entry:2.6, top:0.7, len:24, w:0.12, tol:0.45, hit:0.28 },
-      longtube:{ entry:2.6, top:0.7, len:30, w:0.9, tol:0.62, hit:0.52 }, longrail:{ entry:3.0, top:0.9, len:40, w:0.12, tol:0.45, hit:0.28 },
+      longtube:{ entry:2.6, top:0.7, len:30, w:0.9, tol:0.62, hit:0.52 }, crosstube:{ entry:2.4, top:0.7, len:13, w:0.9, tol:0.62, hit:0.52 }, longrail:{ entry:3.0, top:0.9, len:40, w:0.12, tol:0.45, hit:0.28 },
       shortbox:{ entry:2.0, top:0.4, len:5, w:0.7, tol:0.55, hit:0.45 },
     }[kind];
     const u0 = spec.entry, u1 = spec.entry + spec.len;
@@ -1816,7 +1863,8 @@ function makeObstacle(kind, o, d){
     const zc = -(u0+u1)/2;
     if (kind === 'box' || kind === 'shortbox' || kind === 'aframe'){ const m = profileMesh(spec.len, spec.w, u => topFn(u0+u), OM.trim, OM.hdpe, 18); m.position.set(0,0,-u0); ob.mesh.add(m); }
     else if (kind === 'rail' || kind === 'longrail' || kind === 'rainbow' || kind === 'kink'){ railMesh(ob, u0, spec.len, topFn); const fl = new THREE.Mesh(new THREE.BoxGeometry(0.9,0.3,spec.len), OM.float); fl.position.set(0,-0.14,zc); ob.mesh.add(fl); }
-    else if (kind === 'tube' || kind === 'longtube'){
+    else if (kind === 'tube' || kind === 'longtube' || kind === 'crosstube'){
+      if (kind === 'crosstube') for (const sx of [-1, 1]) addSurface(ob, u0 + spec.len/2 - 1.2, 2.4, sx*1.65, 2.0, () => 0.45, false);
       const R = kind === 'longtube' ? 0.46 : 0.42, t = new THREE.Mesh(new THREE.CylinderGeometry(R,R,spec.len,30), OM.tube); t.rotation.x = Math.PI/2; t.position.set(0, spec.top-R, zc); t.castShadow = true; t.receiveShadow = true; ob.mesh.add(t);
       for (const zz of [-u0, -u1]){ const cap = new THREE.Mesh(new THREE.CylinderGeometry(R+0.01,R+0.01,0.08,30), OM.trim); cap.rotation.x = Math.PI/2; cap.position.set(0, spec.top-R, zz); ob.mesh.add(cap); }
       for (let k=1;k<5;k++){ const band = new THREE.Mesh(new THREE.TorusGeometry(R+0.004,0.012,6,30), OM.hdpe); band.position.set(0, spec.top-R, -u0 - spec.len*k/5); ob.mesh.add(band); }
@@ -2027,7 +2075,7 @@ function loadMap(id){
         // take the next feature in the cycle that fits what is left of this straight; long ones wait for a long straight
         let ob = null, onLine = false, off = 0, s = 0;
         for (let tries = 0; tries < cyc.length && !ob; tries++){
-          const kind = cyc[(k + tries) % cyc.length]; onLine = ONLINE.has(kind); off = onLine ? 0 : side*(kind === 'car' || kind === 'combo' ? 3.4 : 2.9);
+          const kind = cyc[(k + tries) % cyc.length]; onLine = ONLINE.has(kind); off = onLine ? 0 : side*(kind === 'car' ? 3.4 : kind === 'railgarden' ? 2.4 : 2.9);
           s = st.s0 + u; const p = pathAt(s, {});
           const cand = makeObstacle(kind, { x: p.x + (-p.dz)*off, z: p.z + p.dx*off }, { x:p.dx, z:p.dz });
           if (u + cand.uMax > st.len - 2){ disposeGroup(cand.mesh); continue; }
@@ -2527,7 +2575,7 @@ function physicsStep(dt){
       try { goalEvent({ t:'grind', s: rider.grindT }); bookAdd([slideKey]); } catch(e){ reportGlitch(e, 'grind goals'); }
       pending = { name: (pending && pending.name ? pending.name + ' → ' : '') + name, pts: (pending ? pending.pts : 0) + Math.round((g.ollie ? 1000 : 600) + 1600*rider.grindT) };
       const stalled = u <= g.u1 && vu < 1.5 && !popped;
-      rider.grind = null; audio.grind(false); rider.lastGrind = g; rider.lastGrindT = time;
+      rider.grind = null; audio.grind(false); rider.lastGrind = g; rider.relockAt = time + (stalled ? 0.9 : 0.12);
       takeoff(ob.kind);
       V.y = Math.max(V.y, 0) + (popped ? 2.2 : 0.5); if (popped) air.popped = true;
       if (stalled){ const side = (v - g.v0) >= 0 ? 1 : -1; V.x += ob.l.x*side*2.2; V.z += ob.l.z*side*2.2; }
@@ -2564,13 +2612,13 @@ function physicsStep(dt){
       if (!o.grinds.length) continue;
       obLocal(o, P.x, P.z, _lc);
       for (const g of o.grinds){
-        if (g === rider.lastGrind && time - rider.lastGrindT < 0.9) continue;   // no instant re-lock onto the rail you just left
+        if (g === rider.lastGrind && time < (rider.relockAt || 0)) continue;   // a stall can't snap straight back on; a pop off the rail can land back on it
         if (_lc.u < g.u0 - 0.3 || _lc.u > g.u1 - 0.5 || Math.abs(_lc.v - g.v0) > g.tol) continue;
         const top = g.top(_lc.u);
         const fromRamp = !g.ollie && rider.rampObj === o && time - rider.rampTime < 0.2 && V.y < 4.5;
         const dropping = V.y <= 0.8 && P.y <= top + 0.14 && prevY >= top - (g.ollie ? 0.35 : 0.5);
         if ((fromRamp || dropping) && Math.abs(wrapPi(rider.invAngle)) < 0.7 && rider.raley < 0.4){
-          if (air.t > 0.3){ const tn = trickName(air); if (tn.name) pending = { name: tn.name, pts: tn.pts }; }
+          if (air.t > 0.25){ const tn = trickName(air); if (tn.name) pending = { name: (pending && pending.name ? pending.name + ' → ' : '') + tn.name, pts: (pending ? pending.pts : 0) + tn.pts }; }
           rider.state = 'grind'; rider.grind = g; rider.grindOb = o; rider.grindT = 0; rider.grindEntryV = Math.max(V.x*o.d.x + V.z*o.d.z, 2.5);
           rider.yawRate = 0; rider.invRate = 0; rider.invAngle = 0;
           const vu = Math.max(V.x*o.d.x + V.z*o.d.z, 2.5); P.y = top; V.set(o.d.x*vu, 0, o.d.z*vu);
@@ -2625,9 +2673,9 @@ function land(H){
 //  SCORING & XP
 // =====================================================================
 const SPIN_PTS = { 180:800, 360:1800, 540:2800, 720:4000, 900:5500, 1080:7500 };
-const SRC_BONUS = { bigkicker:500, kicker:200, slider:250, double:250, table:300, funbox:300, dock:300, quadkick:250, minikick:100, wake:350, stepup:250, megafun:300 };
+const SRC_BONUS = { bigkicker:500, kicker:200, slider:250, double:250, table:300, funbox:300, dock:300, quadkick:250, minikick:100, wake:350, stepup:250, megafun:300, kickerbox:300, gapbox:350, roller:250 };
 const GRAB_MULT = [1, 1.10, 1.25, 1.30];
-const GRIND_EXIT = new Set(['rail','tube','box','rainbow','aframe','kink','ollierail','olliebox','pipe','funbox','longrail','longtube','car','combo','megafun','shortbox']);
+const GRIND_EXIT = new Set(['rail','tube','box','rainbow','aframe','kink','ollierail','olliebox','pipe','funbox','longrail','longtube','car','combo','megafun','shortbox','kickerbox','gapbox','connect','railgarden','crosstube']);
 // base points come from the trick; every different grab held in the same jump raises the multiplier
 function trickName(a){
   const spinDeg = Math.round(Math.abs(a.spin)/Math.PI)*180;
