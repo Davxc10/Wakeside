@@ -330,6 +330,8 @@ body #trick{left:max(28px,env(safe-area-inset-left,0px));top:36%;transform:none;
 body #trick{display:flex;flex-direction:column;align-items:flex-start}
 #trick #trickHype{order:0} #trick #trickName{order:1} #trick #trickPts{order:2} #trick #trickBreak{order:3} #trick #trickGrade{order:4;margin-top:4px}
 @media (max-width:760px){ body #trick{top:30%;width:min(70vw,420px)} }
+.rideopt.boat{filter:saturate(.55) brightness(.85)}
+.rideopt.boat::after{content:'COMING SOON';position:absolute;top:10px;right:-30px;transform:rotate(35deg);background:var(--lime);color:#1a2200;font-family:var(--marker);font-size:11px;padding:3px 34px;letter-spacing:.04em}
 .keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 22px;font-size:14px}
 .keys div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
 .keys kbd{font-family:var(--mono);font-size:12px;color:var(--lime);white-space:nowrap}
@@ -510,7 +512,7 @@ body.touch-ui #keys,body.touch-ui #minimap{display:none}
     <h2 class="disp">Leaderboards</h2>
     <div class="row" style="margin:6px 0 16px">
       <span class="seg" id="lbScope"><button type="button" data-v="global">Global</button><button type="button" data-v="friends">Friends</button></span>
-      <span class="seg" id="lbMap"><button type="button" data-v="golden">Golden Sands</button><button type="button" data-v="pine">Pine Hollow</button><button type="button" data-v="boat">Boat</button></span>
+      <span class="seg" id="lbMap"><button type="button" data-v="golden">Golden Sands</button><button type="button" data-v="pine">Pine Hollow</button></span>
     </div>
     <div class="list" id="lbList"></div>
     <p class="note" id="lbNote"></p>
@@ -1659,12 +1661,12 @@ function nearestS(x, z){
 // =====================================================================
 const MAPS = {
   golden: {
-    name:'Golden Sands', blurb:'Sandy lake, white park: kicker boxes, gap box, big pool funbox with rails, roller, box-to-rail and rail garden',
+    name:'Golden Sands', blurb:'Sandy lake, pro park: Pool Line with up-rails and cross tube, Step-up Line, Roller Line, rail garden and kickers',
     light:{ elev:17, azim:228, sun:'#ffd9a8', sunI:3.0, exposure:0.5, sky:[8,2.4,0.007,0.86], hemi:['#ffe9c9','#6d6440',0.45], fog:'#e6d5b6', fogD:0.00072, water:{ deep:'#2f6a68', scatter:'#7fc0b0', shallow:'#8fb39a', horizon:'#f0dfc4', zenith:'#86a9c6' } },
     lake:{ cx:0, cz:0, hx:140, hz:82, r:42 }, corners:[[-96,-36],[96,-36],[97,36],[-95,36]],
     land:{ wet:'#8d7650', sand:'#dcbd84', grass:'#a29a55', dark:'#6a7036', hill:3, mountains:false, trees:'poplar' },
     theme:{ top:'#eef1f3', side:'#f4f6f7', trim:'#1d3c70' },
-    cycle:['quadkick','kickerbox','combo','connect','gapbox','car','roller','railgarden','bigkicker','crosstube','minikick','longtube','double','megafun','kicker','stepup','ollierail','longrail']
+    cycle:['quadkick','proline1','kicker','proline2','car','proline3','bigkicker','railgarden','connect','minikick','megafun','double']
   },
   pine: {
     name:'Pine Hollow', blurb:'Cold mountain lake: long rails and tubes, rainbow, kink, A-frame, sunken car and pool funbox',
@@ -1738,7 +1740,7 @@ const OM = {
   white: new THREE.MeshStandardMaterial({ color:'#f2f1ec', roughness:0.8 }), roof: new THREE.MeshStandardMaterial({ color:'#3a3f44', roughness:0.8 }),
   windowGlow: new THREE.MeshStandardMaterial({ color:'#ffd9a0', emissive:'#ffb060', emissiveIntensity:1.2 }),
 };
-const ONLINE = new Set(['kicker','bigkicker','slider','double','table','funbox','stepup','megafun','quadkick','minikick','combo','kickerbox','gapbox','roller']);
+const ONLINE = new Set(['kicker','bigkicker','slider','double','table','funbox','stepup','megafun','quadkick','minikick','combo','kickerbox','gapbox','roller','proline1','proline2','proline3']);
 function profileMesh(len, w, hfn, matSide, matTop, steps=24){
   const s = new THREE.Shape(); s.moveTo(0,-0.45); s.lineTo(0, hfn(0)); for (let i=1;i<=steps;i++){ const u = i/steps*len; s.lineTo(u, hfn(u)); } s.lineTo(len,-0.45); s.closePath();
   const g = new THREE.ExtrudeGeometry(s, { depth:w, bevelEnabled:false, steps:1 }); g.translate(0,0,-w/2); g.rotateY(Math.PI/2); g.computeVertexNormals();
@@ -1748,9 +1750,30 @@ const kickFn = (len,h,exp)=>u=>RAMP_BASE + (h-RAMP_BASE)*Math.pow(clamp(u/len,0,
 function addSurface(ob, u0, len, v0, w, hfn, lip=true){
   ob.ramps.push({ u0, len, v0, w, h:hfn });
   const m = profileMesh(len, w, hfn, OM.side, OM.hdpe); m.position.set(v0, 0, -u0); ob.mesh.add(m);
-  for (const sx of [-1,1]){ const t = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.14, len*0.5), OM.trim); t.position.set(v0 + sx*(w/2+0.01), Math.max(0.08, hfn(len*0.72)*0.5), -u0 - len*0.72); ob.mesh.add(t); }
+  for (const sx of [-1,1]) edgeBand(ob, u0, len, v0 + sx*(w/2 + 0.012), hfn);
   if (lip){ const l = new THREE.Mesh(new THREE.BoxGeometry(w+0.02, 0.02, 0.06), OM.trim); l.position.set(v0, hfn(len)+0.004, -u0-len+0.03); ob.mesh.add(l); }
   const fl = new THREE.Mesh(new THREE.BoxGeometry(w+0.4, 0.3, len+0.3), OM.float); fl.position.set(v0, -0.2, -u0-len/2); ob.mesh.add(fl);
+}
+// a dark coping strip that follows the top edge of a feature, like the trim on real cable-park obstacles
+function edgeBand(ob, u0, len, v, hfn, depth = 0.09){
+  const steps = Math.max(6, Math.round(len*3)), sh = new THREE.Shape();
+  sh.moveTo(0, hfn(0) - depth); for (let i=0;i<=steps;i++){ const u = i/steps*len; sh.lineTo(u, hfn(u) + 0.01); }
+  for (let i=steps;i>=0;i--){ const u = i/steps*len; sh.lineTo(u, Math.max(hfn(u) - depth, -0.35)); } sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth:0.035, bevelEnabled:false, steps:1 }); g.translate(0, 0, -0.0175); g.rotateY(Math.PI/2);
+  const m = new THREE.Mesh(g, OM.trim); m.position.set(v, 0, -u0); ob.mesh.add(m);
+}
+// a logo panel on the side of a feature
+const decalTex = (() => { let t = null; return () => { if (t) return t; const c = mkCanvas(512, 128), x = c.getContext('2d');
+  x.fillStyle = '#1d3c70'; x.fillRect(0,0,512,128); x.fillStyle = '#ffffff'; x.font = 'italic 900 64px "Barlow Condensed", "Arial Narrow", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('WAKESIDE', 256, 58);
+  x.font = '600 18px Barlow, Arial, sans-serif'; x.fillText('GOLDEN SANDS CABLE PARK', 256, 104); t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }; })();
+function sideDecal(ob, uMid, v, y, len = 2.4, ht = 0.6){
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(len, ht), new THREE.MeshStandardMaterial({ map: decalTex(), roughness:0.6 }));
+  m.position.set(v + Math.sign(v)*0.02, y, -uMid); m.rotation.y = Math.sign(v) > 0 ? Math.PI/2 : -Math.PI/2; m.userData.noBake = true; ob.mesh.add(m);
+}
+function tubeMesh(ob, u0, len, top, R = 0.46, v0 = 0){
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(R, R, len, 28, 1, false), OM.tube); t.rotation.x = Math.PI/2; t.position.set(v0, top - R, -u0 - len/2); t.castShadow = true; ob.mesh.add(t);
+  for (let k=1;k<5;k++){ const band = new THREE.Mesh(new THREE.TorusGeometry(R + 0.004, 0.014, 6, 30), OM.hdpe); band.position.set(v0, top - R, -u0 - len*k/5); ob.mesh.add(band); }
+  const fl = new THREE.Mesh(new THREE.BoxGeometry(R*2.4, 0.3, len + 0.2), OM.float); fl.position.set(v0, -0.25, -u0 - len/2); ob.mesh.add(fl);
 }
 function railMesh(ob, u0, len, topFn, r=0.07, v0=0){
   const N = Math.max(24, Math.round(len*2)), pts = []; for (let k=0;k<=N;k++){ const u = u0 + len*k/N; pts.push(new V3(v0, topFn(u)-r, -u)); }
@@ -1759,7 +1782,7 @@ function railMesh(ob, u0, len, topFn, r=0.07, v0=0){
 }
 function makeObstacle(kind, o, d){
   const ob = { kind, o:new V3(o.x,0,o.z), d:new V3(d.x,0,d.z), l:new V3(-d.z,0,d.x), ramps:[], grinds:[], mesh:new THREE.Group(), label:'', uMax:0 };
-  const LBL = { kicker:'Kicker', bigkicker:'Big Kicker', slider:'Slider Kicker', double:'Double Kicker', table:'Table-top', funbox:'Funbox', box:'Flat Box', rail:'Rail', tube:'Tube', rainbow:'Rainbow Rail', aframe:'A-frame', ollierail:'Ollie Rail', olliebox:'Ollie Box', pipe:'Pipe', kink:'Kink Rail', kickerbox:'Kicker Box', gapbox:'Gap Box', roller:'Roller', connect:'Box to Rail', railgarden:'Rail Garden', crosstube:'Cross Tube', quadkick:'Kicker Choice', minikick:'Mini Kicker', shortbox:'Short Box', car:'Sunken Car', combo:'Pool Funbox', stepup:'Step-up', megafun:'Mega Funbox', longtube:'Long Tube', longrail:'Long Rail' };
+  const LBL = { kicker:'Kicker', bigkicker:'Big Kicker', slider:'Slider Kicker', double:'Double Kicker', table:'Table-top', funbox:'Funbox', box:'Flat Box', rail:'Rail', tube:'Tube', rainbow:'Rainbow Rail', aframe:'A-frame', ollierail:'Ollie Rail', olliebox:'Ollie Box', pipe:'Pipe', kink:'Kink Rail', proline1:'Pool Line', proline2:'Step-up Line', proline3:'Roller Line', kickerbox:'Kicker Box', gapbox:'Gap Box', roller:'Roller', connect:'Box to Rail', railgarden:'Rail Garden', crosstube:'Cross Tube', quadkick:'Kicker Choice', minikick:'Mini Kicker', shortbox:'Short Box', car:'Sunken Car', combo:'Pool Funbox', stepup:'Step-up', megafun:'Mega Funbox', longtube:'Long Tube', longrail:'Long Rail' };
   ob.label = LBL[kind] || kind;
   const grind = (u0,u1,v0,top,tol,hit,ollie) => ob.grinds.push({ u0, u1, v0, top, tol: tol*1.7 + 0.15, hitR:hit*0.8, label:ob.label, ollie:!!ollie });
   const box = (w, h, l, x0, y0, z0, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mat); m.position.set(x0, y0, z0); m.castShadow = true; m.receiveShadow = true; ob.mesh.add(m); return m; };
@@ -1786,6 +1809,48 @@ function makeObstacle(kind, o, d){
     box(PW, 0.9, PL, 0, 0.0, -(P0 + PL/2), OM.side);
     const pw = new THREE.Mesh(new THREE.PlaneGeometry(PW - 0.1, PL - 0.1), OM.pool); pw.rotation.x = -Math.PI/2; pw.position.set(0, 0.455, -(P0 + PL/2)); ob.mesh.add(pw);
     for (const sx of [-1, 1]){ const v = sx*(PW/2 + 0.12), top = () => 1.38; grind(P0 - 0.4, P0 + PL + 0.4, v, top, 0.4, 0.22, true); railMesh(ob, P0 - 0.4, PL + 0.8, top, 0.07, v); }
+  }
+  else if (kind === 'proline1'){
+    // POOL LINE: a wide pool funbox with rails over the pool, up-rails that start in the water along both sides,
+    // and a cross tube with platforms straight after it
+    const W = 8, h = 1.0, P0 = 4.5, PL = 6.5, PW = 3.6, sideW = (W - PW)/2, END = P0 + PL + 1.5;
+    addSurface(ob, 0, 3.5, 0, W, u => RAMP_BASE + (h - RAMP_BASE)*Math.pow(u/3.5, 1.25), false);
+    addSurface(ob, 3.5, P0 - 3.5, 0, W, () => h, false);
+    for (const sx of [-1, 1]) addSurface(ob, P0, PL, sx*(PW/2 + sideW/2), sideW, () => h, false);
+    ob.ramps.push({ u0:P0, len:PL, v0:0, w:PW, h:()=>0.5 });
+    box(PW, 1.0, PL, 0, 0.0, -(P0 + PL/2), OM.side);
+    const pw = new THREE.Mesh(new THREE.PlaneGeometry(PW - 0.1, PL - 0.1), OM.pool); pw.rotation.x = -Math.PI/2; pw.position.set(0, 0.505, -(P0 + PL/2)); pw.userData.noBake = true; ob.mesh.add(pw);
+    addSurface(ob, P0 + PL, 1.5, 0, W, () => h, false);
+    addSurface(ob, END, 3.5, 0, W, u => h - (h - RAMP_BASE)*Math.pow(u/3.5, 0.8), false);
+    for (const sx of [-1, 1]){ const v = sx*(PW/2 + 0.16), top = () => 1.48; grind(P0 - 0.3, P0 + PL + 0.3, v, top, 0.4, 0.22, true); railMesh(ob, P0 - 0.3, PL + 0.6, top, 0.07, v); }
+    for (const sx of [-1, 1]){
+      const v = sx*(W/2 + 1.0), top = u => u < 0 ? 0.32 + (u + 4)*0.1 : u < 3.5 ? 0.72 + u/3.5*0.6 : u < END ? 1.32 : 1.32 - (u - END)/3.5*0.8;
+      grind(-4, END + 3.5, v, top, 0.45, 0.25, true); railMesh(ob, -4, END + 7.5, top, 0.08, v);
+    }
+    sideDecal(ob, 1.8 + 3.5, -W/2 - 0.01, 0.45, 3.2, 0.7); sideDecal(ob, 1.8 + 3.5, W/2 + 0.01, 0.45, 3.2, 0.7);
+    const c0 = END + 3.5 + 4;   // the cross tube, 4 m after the funbox
+    addSurface(ob, c0, 2.4, 0, 1.4, kickFn(2.4, 0.78, 1.15));
+    grind(c0 + 2.4, c0 + 15.4, 0, () => 0.78, 0.62, 0.52, false); tubeMesh(ob, c0 + 2.4, 13, 0.78);
+    for (const sx of [-1, 1]) addSurface(ob, c0 + 2.4 + 5.3, 2.4, sx*1.75, 2.3, () => 0.5, false);
+  }
+  else if (kind === 'proline2'){
+    // STEP-UP LINE: kicker, flat box, a taller step-up block with a coping rail, drop, gap, curved kicker, then a box to land or slide
+    const W = 3.6;
+    addSurface(ob, 0, 4.5, 0, W, u => RAMP_BASE + (0.85 - RAMP_BASE)*Math.pow(u/4.5, 1.2), false);
+    addSurface(ob, 4.5, 5, 0, W, () => 0.85, false);
+    addSurface(ob, 9.5, 6, 0, W, () => 1.45, true);
+    const ct = () => 1.64; grind(9.7, 15.3, W/2 - 0.25, ct, 0.35, 0.2, true); railMesh(ob, 9.7, 5.6, ct, 0.07, W/2 - 0.25);
+    sideDecal(ob, 12.5, -W/2 - 0.01, 0.75, 3.0, 0.75); sideDecal(ob, 12.5, W/2 + 0.01, 0.75, 3.0, 0.75);
+    addSurface(ob, 19, 3.6, 0, 3.0, kickFn(3.6, 1.2, 2.0));
+    addSurface(ob, 25.5, 6, 0, 2.8, () => 1.1, false); grind(25.7, 31.3, 0, () => 1.1, 0.7, 0.5, true);
+    sideDecal(ob, 28.5, -1.41, 0.55, 2.6, 0.6); sideDecal(ob, 28.5, 1.41, 0.55, 2.6, 0.6);
+  }
+  else if (kind === 'proline3'){
+    // ROLLER LINE: a big rounded funbox, then a long down-rail to pop onto off its back
+    addSurface(ob, 0, 9, 0, 6, u => RAMP_BASE + (1.3 - RAMP_BASE)*Math.pow(Math.sin(Math.PI*clamp(u/9, 0, 1)), 0.8), false);
+    const top = u => 1.05 - 0.55*clamp((u - 10.5)/10, 0, 1);
+    grind(10.5, 20.5, 0, top, 0.5, 0.28, true); railMesh(ob, 10.5, 10, top, 0.08, 0);
+    sideDecal(ob, 4.5, -3.01, 0.45, 3.0, 0.65); sideDecal(ob, 4.5, 3.01, 0.45, 3.0, 0.65);
   }
   else if (kind === 'kickerbox'){
     // kicker onto a flat box, then pop up onto a taller block with a rail along its top edge
@@ -2673,9 +2738,9 @@ function land(H){
 //  SCORING & XP
 // =====================================================================
 const SPIN_PTS = { 180:800, 360:1800, 540:2800, 720:4000, 900:5500, 1080:7500 };
-const SRC_BONUS = { bigkicker:500, kicker:200, slider:250, double:250, table:300, funbox:300, dock:300, quadkick:250, minikick:100, wake:350, stepup:250, megafun:300, kickerbox:300, gapbox:350, roller:250 };
+const SRC_BONUS = { bigkicker:500, kicker:200, slider:250, double:250, table:300, funbox:300, dock:300, quadkick:250, minikick:100, wake:350, stepup:250, megafun:300, kickerbox:300, gapbox:350, roller:250, proline1:350, proline2:400, proline3:300 };
 const GRAB_MULT = [1, 1.10, 1.25, 1.30];
-const GRIND_EXIT = new Set(['rail','tube','box','rainbow','aframe','kink','ollierail','olliebox','pipe','funbox','longrail','longtube','car','combo','megafun','shortbox','kickerbox','gapbox','connect','railgarden','crosstube']);
+const GRIND_EXIT = new Set(['rail','tube','box','rainbow','aframe','kink','ollierail','olliebox','pipe','funbox','longrail','longtube','car','combo','megafun','shortbox','kickerbox','gapbox','connect','railgarden','crosstube','proline1','proline2','proline3']);
 // base points come from the trick; every different grab held in the same jump raises the multiplier
 function trickName(a){
   const spinDeg = Math.round(Math.abs(a.spin)/Math.PI)*180;
@@ -2854,7 +2919,7 @@ function renderGoals(){
 $('goalTabs').addEventListener('click', e => { if (e.target.dataset.v){ goalTab = e.target.dataset.v; renderGoals(); } });
 function weekNum(d = new Date()){ const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return [t.getUTCFullYear(), Math.ceil(((t - y0)/864e5 + 1)/7)]; }
 const weekKey = () => { const [y, w] = weekNum(); return `${y}-W${String(w).padStart(2, '0')}`; };
-const weeklyMap = () => ['golden','pine','boat'][weekNum()[1] % 3];
+const weeklyMap = () => ['golden','pine'][weekNum()[1] % 2];
 
 // =====================================================================
 //  CONTEST RUNS AND GHOSTS
@@ -3866,12 +3931,12 @@ function renderHome(){
   $('hBar').style.width = (t >= PASS_TIERS ? 100 : into/XP_PER_TIER*100).toFixed(1) + '%';
   $('hXp').textContent = t >= PASS_TIERS ? 'Season complete' : `${(XP_PER_TIER - into).toLocaleString()} XP to tier ${t+1}`;
   $('hPremTxt').textContent = save.pass.premium ? 'Unlocked · claim rewards' : '€4.99 · tokens, vests, boards';
-  const bb = save.best.boat; $('boatSub').textContent = bb ? `Behind the boat · best ${bb.toLocaleString()}` : 'Behind the boat · wake jumps';
+  $('boatSub').textContent = 'Behind the boat · coming soon';
   $('homeName').textContent = save.name;
   updateOwnerNav();
 }
 $('rideCable').addEventListener('click', () => needAccount(() => show('parkmap')));
-$('rideBoat').addEventListener('click', () => needAccount(() => { rideMap = 'boat'; openRideMode(); }));
+$('rideBoat').addEventListener('click', () => openDialog('Boat: coming soon', 'Riding behind the boat is still being built and arrives in a future update. The cable parks are open now: tap Cable Park to ride.', null));
 $('pmBack').addEventListener('click', () => show('home'));
 // ---- park map: a drawn map of the region with a pin on every cable park
 const PARK_PINS = { golden:{ x:300, y:395 }, pine:{ x:735, y:205 } };
