@@ -3,7 +3,7 @@
   <rect width="512" height="512" fill="url(#bg)"/>
   <g transform="translate(-14 -22)" fill="#0b0b0c" stroke="#0b0b0c" stroke-linecap="round" stroke-linejoin="round">
     <path d="M184 266 L20 156" fill="none" stroke-width="5"/>
-    <g transform="translate(360 428) scale(0.68) translate(-360 -428)">
+    <g transform="translate(360 428) scale(0.5) translate(-360 -428)">
     <!-- spray wall off the heel edge -->
     <path d="M344 424 C384 404 412 362 428 316 C436 338 446 326 456 300 C464 326 476 318 488 306 C494 330 506 326 512 322 C500 372 452 412 380 436 Z" stroke="none"/>
     <g stroke="none"><circle cx="440" cy="292" r="6"/><circle cx="462" cy="276" r="7"/><circle cx="486" cy="286" r="5"/><circle cx="506" cy="300" r="5"/><circle cx="452" cy="256" r="4"/><circle cx="480" cy="262" r="4"/><circle cx="420" cy="300" r="3.5"/></g>
