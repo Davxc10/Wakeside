@@ -471,7 +471,7 @@ body.touch-ui #keys,body.touch-ui #minimap{display:none}
     </button>
     <div class="minirow">
       <button class="mini premium" id="hPremium" type="button"><span class="sticker small">New</span><b>Premium Pass</b><span id="hPremTxt">€4.99 · tokens, vests, boards</span></button>
-      <button class="mini drop" id="hDrop" type="button"><span class="sticker small">Shop</span><b>Board Drop</b><span>Hyperlight · Ronixes · Slingingshot</span></button>
+      <button class="mini drop" id="hDrop" type="button"><span class="sticker small">Shop</span><b>Board Drop</b><span>Hyperlight · Ronixes · Liquidy Forces</span></button>
     </div>
     <div class="ridepick">
       <span class="lbl">Choose your ride</span>
@@ -490,12 +490,12 @@ body.touch-ui #keys,body.touch-ui #minimap{display:none}
 <section id="pass" class="scr" hidden>
   <div class="panel">
     <div class="passhead">
-      <div><div class="lbl">Season 1 · Golden Hour</div><h2 class="disp">Season Pass</h2><div class="note" id="passNote"></div></div>
+      <div><div class="lbl">Season 2 · 100 tiers</div><h2 class="disp">Season Pass</h2><div class="note" id="passNote"></div></div>
       <div style="text-align:right"><div class="big" id="passTier">Tier 1</div><button class="btn" id="premBtn" type="button">Unlock Premium · €4.99</button></div>
     </div>
     <div class="rowlbl"><span>Top row: Free</span><span>Bottom row: Premium</span></div>
     <div class="track" id="track"></div>
-    <p class="note">Earn XP by riding: half of every trick's points, plus 60 XP for each lap. The free track has a few small rewards. Premium adds more: every few tiers you get 25 or 50 tokens, plus exclusive vests, boards and Mysticses, Liquidy Forces and Sandybox helmets.</p>
+    <p class="note">Earn XP by riding: 1 XP for every 100 trick points, 40 XP a lap, and 500 XP for each daily challenge. A tier takes 2,500 XP, so about 500,000 points earns 2 tiers. The free track gives 20 or 25 tokens on most tiers, plus 6 free items. Premium adds 25 or 50 tokens on most tiers and 22 exclusive vests, boards and helmets.</p>
   </div>
 </section>
 
@@ -775,12 +775,12 @@ const mkCanvas=(w,h)=>{ const c=document.createElement('canvas'); c.width=w; c.h
 const SAVE_KEY = 'wakeside-v1';
 const save = {
   gifts: [], slowmo: true, fx: true, music: true, session: 'day',
-  tokens: 400, owned: ['park-orange','park-teal','park-night','h-white','h-black'], best: {}, quality: isTouch ? 'low' : 'high', sound: true, cableSpeed: 9.4,
+  tokens: 400, owned: [], best: {}, quality: isTouch ? 'low' : 'high', sound: true, cableSpeed: 9.4,
   name: 'Rider' + Math.floor(100 + Math.random()*900),
   pass: { xp: 0, premium: false, free: [], prem: [] },
   stats: { runs:0, tricks:0, bails:0, laps:0, bestTrick:'', bestTrickPts:0, airTime:0 },
   friends: [], map: 'golden',
-  outfit: { vest:'park-orange', head:'helmet', helmet:'h-white', capColor:'#1b2733', hair:'short', hairColor:'#2b1d14', skin:2, top:'rash', topColor:'#1b2733', shorts:'#2f6d8f', board:'park-teal' }
+  outfit: { vest:'park-vest-2', head:'helmet', helmet:'park-helmet-7', capColor:'#1b2733', hair:'short', hairColor:'#2b1d14', skin:2, top:'rash', topColor:'#1b2733', shorts:'#2f6d8f', board:'park-board-0' }
 };
 try {
   const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
@@ -803,8 +803,15 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && per
 // =====================================================================
 //  CATALOG
 // =====================================================================
+// The Park starter set: one vest, one helmet and one board, each in 8 colours. Everyone owns all of them from the start.
+const PARK_COLS = [['Teal','#13a3a0'],['Black','#1d2024'],['Orange','#f26a2e'],['Red','#c4282e'],['Blue','#2a5fc4'],['Lime','#9bd42e'],['Pink','#ff6fae'],['White','#eef1f3']];
+const isLight = hex => { const n = parseInt(hex.slice(1), 16); return (0.299*(n >> 16) + 0.587*((n >> 8) & 255) + 0.114*(n & 255)) > 150; };
+const shadeHex = (hex, f) => { const n = parseInt(hex.slice(1), 16), c = v => Math.round(clamp(f < 0 ? v*(1 + f) : v + (255 - v)*f, 0, 255)).toString(16).padStart(2, '0'); return '#' + c(n >> 16) + c((n >> 8) & 255) + c(n & 255); };
+const PARK_VESTS = PARK_COLS.map(([n, c], k) => ({ id:`park-vest-${k}`, brand:'Park', name:`Park Vest · ${n}`, price:0, tier:'Starter', src:'starter', pattern:'rows', rows:6, base:c, trim:'#1a1d20', zip:'#1a1d20', logo:'park', logoColor: isLight(c) ? '#15191d' : '#ffffff', parkKey:'vest', parkIdx:k, colour:c }));
+const PARK_HELMETS = PARK_COLS.map(([n, c], k) => ({ id:`park-helmet-${k}`, brand:'Park', name:`Park Helmet · ${n}`, d:{ kind:'solid', base:c, ink: isLight(c) ? '#15191d' : '#ffffff' }, rough:0.45, src:'starter', parkKey:'helmet', parkIdx:k, colour:c }));
+const PARK_BOARDS = PARK_COLS.map(([n, c], k) => ({ id:`park-board-${k}`, brand:'Park', name:`Park Board · ${n}`, src:'starter', parkKey:'board', parkIdx:k, colour:c, d:{ kind:'park', a:c, b:shadeHex(c, -0.4), c: isLight(c) ? '#15191d' : '#f4f4f0', style:'stripe' } }));
 const VESTS = [
-  { id:'park-orange', brand:'Park', name:'Rental Vest', price:0, tier:'Starter', src:'starter', pattern:'rows', rows:6, base:'#f26a2e', trim:'#1a1d20', zip:'#1a1d20', logo:'park', logoColor:'#ffffff' },
+  ...PARK_VESTS,
   { id:'fol-forest', brand:'Foolloow', name:'Pro Impact · Forest', price:1200, tier:'Pro', pattern:'rows', rows:9, base:'#1e5d4b', trim:'#0e1513', zip:'#101211', logo:'follow', logoColor:'#e9efe9' },
   { id:'fol-black', brand:'Foolloow', name:'Basic Impact · Black', price:800, tier:'Basic', pattern:'rows', rows:9, base:'#1c1e20', trim:'#0c0c0c', zip:'#0c0c0c', logo:'follow', logoColor:'#d6d6d6' },
   { id:'fol-sand', brand:'Foolloow', name:'Basic Impact · Sand', price:900, tier:'Basic', pattern:'rows', rows:9, base:'#c8b48f', trim:'#2a2620', zip:'#2a2620', logo:'follow', logoColor:'#2a2620' },
@@ -817,20 +824,26 @@ const VESTS = [
   { id:'rx-white', brand:'Ronixes', name:'Chevron · White/Black', price:1000, tier:'Pro', pattern:'chevron', rows:8, base:'#e8e6e1', trim:'#151515', zip:'#151515', logo:'ronix', logoColor:'#151515' },
   { id:'rx-olive', brand:'Ronixes', name:'Chevron · Olive', price:900, tier:'Basic', pattern:'chevron', rows:8, base:'#4b5035', trim:'#c8b08a', zip:'#b8955a', goldZip:true, logo:'ronix', logoColor:'#d8c08f' },
   { id:'rx-night', brand:'Ronixes', name:'Chevron · Night', price:800, tier:'Basic', pattern:'chevron', rows:8, base:'#1a2233', trim:'#0f1420', zip:'#8fa3c4', logo:'ronix', logoColor:'#9fb2d2' },
-  { id:'my-stone', brand:'Mysticses', name:'Block Vest · Stone', price:1100, tier:'Pro', pattern:'blocks', base:'#dcd8cd', trim:'#d2cdc1', zip:'#151515', inner:'#151515', logo:'mystic', logoColor:'#ffffff' },
+  { id:'my-stone', brand:'Mysticses', name:'Stone Impact Vest', price:1100, tier:'Pro', pattern:'blocks', base:'#dcd8cd', trim:'#d2cdc1', zip:'#151515', inner:'#151515', logo:'mystic', logoColor:'#ffffff' },
   { id:'my-black', brand:'Mysticses', name:'Block Vest · Black', price:800, tier:'Basic', pattern:'blocks', base:'#1b1b1b', trim:'#232323', zip:'#0d0d0d', inner:'#0d0d0d', logo:'mystic', logoColor:'#ffffff' },
   { id:'my-olive', brand:'Mysticses', name:'Block Vest · Olive', price:900, tier:'Basic', pattern:'blocks', base:'#5a6046', trim:'#525840', zip:'#151515', inner:'#151515', logo:'mystic', logoColor:'#ffffff' },
   { id:'my-ocean', brand:'Mysticses', name:'Block Vest · Ocean', price:1050, tier:'Pro', pattern:'blocks', base:'#2b5c7c', trim:'#244f6b', zip:'#0f1a22', inner:'#0f1a22', logo:'mystic', logoColor:'#ffffff' },
   { id:'fol-pass', brand:'Foolloow', name:'Pass Edition · Teal', price:0, tier:'Pass', src:'pass', pattern:'rows', rows:9, base:'#1f8a8a', trim:'#0e1513', zip:'#101211', logo:'follow', logoColor:'#f4f4f0' },
   { id:'rx-pass', brand:'Ronixes', name:'Pass Edition · Sunset', price:0, tier:'Pass', src:'pass', pattern:'chevron', rows:8, base:'#c8552c', trim:'#1a1a1a', zip:'#d1ad6b', goldZip:true, logo:'ronix', logoColor:'#f6e2b8' },
   { id:'my-pass', brand:'Mysticses', name:'Pass Edition · Coral', price:0, tier:'Pass', src:'pass', pattern:'blocks', base:'#e87a62', trim:'#d86e57', zip:'#151515', inner:'#151515', logo:'mystic', logoColor:'#ffffff' },
+  { id:'my-star', brand:'Mysticses', name:'Star Impact Vest', price:0, tier:'Pass', src:'pass', pattern:'blocks', base:'#1f2a44', trim:'#1a2238', zip:'#d9b45a', inner:'#111111', logo:'mystic', logoColor:'#ffffff' },
+  { id:'my-majestic', brand:'Mysticses', name:'Majestic Impact Vest', price:0, tier:'Pass', src:'pass', pattern:'blocks', base:'#5b2a4e', trim:'#4d2342', zip:'#151515', inner:'#151515', logo:'mystic', logoColor:'#ffffff' },
+  { id:'fol-pharaoh', brand:'Foolloow', name:'Pharaoh', price:0, tier:'Pass', src:'pass', pattern:'rows', rows:9, base:'#151515', panel:'#c9a14a', trim:'#c9a14a', zip:'#c9a14a', logo:'follow', logoColor:'#e6c46a' },
+  { id:'fol-signal', brand:'Foolloow', name:'Signal', price:0, tier:'Free', src:'free', pattern:'rows', rows:9, base:'#e8452c', trim:'#151515', zip:'#151515', logo:'follow', logoColor:'#ffffff' },
+  { id:'fol-primary', brand:'Foolloow', name:'Primary', price:1100, tier:'Pro', pattern:'rows', rows:9, base:'#2348a8', sides:'#e23b2e', trim:'#f2c230', zip:'#151515', logo:'follow', logoColor:'#ffffff' },
+  { id:'lf-ghost', brand:'Liquidy Forces', name:'Ghost Comp', price:1150, tier:'Pro', pattern:'rows', rows:7, base:'#e9ecee', panel:'#9aa3aa', trim:'#c8ced3', zip:'#15191d', zipTape:true, buckle:true, logo:'lf', logoColor:'#15191d' },
+  { id:'lf-spector', brand:'Liquidy Forces', name:'Spector Comp', price:0, tier:'Pass', src:'pass', pattern:'rows', rows:7, base:'#141417', panel:'#6a3fb5', trim:'#0f0f12', zip:'#e6e0f5', zipTape:true, buckle:true, logo:'lf', logoColor:'#ffffff' },
+  { id:'rx-party', brand:'Ronixes', name:'Party Impact Vest', price:0, tier:'Free', src:'free', pattern:'chevron', rows:8, base:'#2bb3a8', trim:'#ff5fa2', zip:'#151515', logo:'ronix', logoColor:'#ffffff' },
+  { id:'rx-supreme', brand:'Ronixes', name:'Supreme Impact Vest', price:1250, tier:'Pro', pattern:'chevron', rows:8, base:'#141414', trim:'#b3202a', zip:'#b3202a', logo:'ronix', logoColor:'#e23b44' },
 ];
 VESTS.forEach(v => { if (!v.src) v.src = 'shop'; v.type = 'vest'; });
 const HELMETS = [
-  { id:'h-white', brand:'Park', name:'Classic White', d:{ kind:'solid', base:'#eef1f3' }, src:'starter' },
-  { id:'h-black', brand:'Park', name:'Matte Black', d:{ kind:'solid', base:'#1a1c1f' }, rough:0.75, src:'starter' },
-  { id:'h-grey', brand:'Park', name:'Storm Grey', d:{ kind:'solid', base:'#8a9096' }, rough:0.5, src:'free' },
-  { id:'h-lime', brand:'Park', name:'Glow Lime', d:{ kind:'solid', base:'#c9ef3a' }, src:'free' },
+  ...PARK_HELMETS,
   { id:'my-h-red', brand:'Mysticses', name:'Vandal · Red', d:{ kind:'mystic', base:'#981d26', fade:'#8a4a22' }, rough:0.7, src:'shop', price:900, tier:'Basic' },
   { id:'my-h-black', brand:'Mysticses', name:'Vandal · Black', d:{ kind:'mystic', base:'#18191b' }, rough:0.7, src:'shop', price:800, tier:'Basic' },
   { id:'my-h-ocean', brand:'Mysticses', name:'Vandal · Ocean', d:{ kind:'mystic', base:'#1f5a80' }, rough:0.7, src:'shop', price:950, tier:'Basic' },
@@ -845,18 +858,20 @@ const HELMETS = [
   { id:'sb-h-check', brand:'Sandybox', name:'Classic 2.0 · Checker', d:{ kind:'checker', base:'#f2f2ee', alt:'#15191d', logo:'#ff6a2b' }, rough:0.5, src:'shop', price:1000, tier:'Pro' },
   { id:'sb-h-orange', brand:'Sandybox', name:'Classic 2.0 · Orange', d:{ kind:'sandbox', base:'#f07a24', logo:'#1c2438' }, rough:0.55, src:'pass' },
   { id:'sb-h-blueflame', brand:'Sandybox', name:'Classic 2.0 · Blue Flames', d:{ kind:'flames', base:'#111215', pal:['#b8f4ff','#2be0ff','#2a6cff'], line:'#ffffff' }, rough:0.55, src:'pass' },
-  { id:'h-red', brand:'Park', name:'Gloss Red', d:{ kind:'solid', base:'#c4282e' }, rough:0.15, src:'legacy' },
-  { id:'h-sand', brand:'Park', name:'Desert Sand', d:{ kind:'solid', base:'#c8b48f' }, rough:0.65, src:'legacy' },
-  { id:'h-chrome', brand:'Park', name:'Chrome', d:{ kind:'solid', base:'#e3e7ea' }, metal:1, rough:0.12, src:'legacy' },
-  { id:'h-carbon', brand:'Park', name:'Carbon Stripe', d:{ kind:'solid', base:'#2a2d31' }, rough:0.35, src:'legacy' },
-  { id:'h-gold', brand:'Park', name:'Gold Rush', d:{ kind:'solid', base:'#d4a640' }, metal:0.9, rough:0.22, src:'legacy' },
+  { id:'my-h-mk8x', brand:'Mysticses', name:'MK8X', d:{ kind:'mystic', base:'#2e3338', model:'MK8X', stripe:'#25b8ff' }, rough:0.65, src:'shop', price:1100, tier:'Pro' },
+  { id:'my-h-predator', brand:'Mysticses', name:'Predator', d:{ kind:'mystic', base:'#141414', fade:'#a01b22', model:'PREDATOR' }, rough:0.7, src:'shop', price:1000, tier:'Basic' },
+  { id:'my-h-shiznit', brand:'Mysticses', name:'Shiznit', d:{ kind:'mystic', base:'#f2f2ee', ink:'#15191d', model:'SHIZNIT', stripe:'#ff6a2b' }, rough:0.5, src:'pass' },
+  { id:'sb-h-camo', brand:'Sandybox', name:'Classic 2.0 Low Rider · Bermuda Camo', d:{ kind:'camo', base:'#2f5d6e', cols:['#4f8a7a','#1d3a48','#8fc0b0','#c8b48f'], logo:'#ffffff' }, rough:0.7, src:'shop', price:1200, tier:'Pro' },
+  { id:'sb-h-festival', brand:'Sandybox', name:'Classic 2.0 Low Rider · Festival', d:{ kind:'festival', base:'#f2f2ee', cols:['#ff5fa2','#ffd23a','#33d1c4','#7a5cff','#ff6a2b'], logo:'#15191d' }, rough:0.5, src:'pass' },
+  { id:'sb-h-legend', brand:'Sandybox', name:'Legend Low Rider', d:{ kind:'sandbox', base:'#1c2438', logo:'#c8b48f' }, rough:0.4, src:'shop', price:1100, tier:'Pro' },
+  { id:'sb-h-icon', brand:'Sandybox', name:'Icon Low Rider', d:{ kind:'sandbox', base:'#eef0f0', logo:'#15191d' }, rough:0.45, src:'free' },
+  { id:'lf-h-nico', brand:'Liquidy Forces', name:'Nico', d:{ kind:'lfsolid', base:'#4b5035', ink:'#f2f2ee' }, rough:0.6, src:'shop', price:950, tier:'Basic' },
+  { id:'lf-h-flash', brand:'Liquidy Forces', name:'Flash', d:{ kind:'flash', base:'#15191d', ink:'#f2e23a' }, rough:0.5, src:'pass' },
+  { id:'lf-h-hero', brand:'Liquidy Forces', name:'Hero · Classic Red', d:{ kind:'lfsolid', base:'#c4282e', ink:'#ffffff' }, rough:0.4, src:'free' },
 ];
 HELMETS.forEach(h => { h.type = 'helmet'; h.color = h.d.base; });
 const BOARDS = [
-  { id:'park-teal', brand:'Park', name:'Teal Classic', src:'starter', d:{ kind:'park', a:'#13a3a0', b:'#0b5e66', c:'#f4f4f0', style:'stripe' } },
-  { id:'park-night', brand:'Park', name:'Night Neon', src:'starter', d:{ kind:'park', a:'#16181b', b:'#25292e', c:'#d9f45a', style:'bolt' } },
-  { id:'park-sunset', brand:'Park', name:'Sunset Fade', src:'free', d:{ kind:'park', a:'#5b3a8a', b:'#e2694b', c:'#ffffff', style:'fade' } },
-  { id:'park-timber', brand:'Park', name:'Timber', src:'free', d:{ kind:'park', a:'#a87a4c', b:'#6e4a2a', c:'#f2e3c6', style:'wood' } },
+  ...PARK_BOARDS,
   { id:'hl-graffiti', brand:'Hyperlight', name:'Graffiti', src:'shop', price:1200, tier:'Pro', d:{ kind:'graffiti', base:'#5ec4ea', ink:'#121212', accent:'#ff2f8e', top:'#121316' } },
   { id:'hl-guara', brand:'Hyperlight', name:'Guara', src:'shop', price:1150, tier:'Pro', d:{ kind:'guara', base:'#2a3a9a', wood:'#8a5a34', bird:'#0d1030' } },
   { id:'rx-parks', brand:'Ronixes', name:'Parks Rainbow', src:'shop', price:1100, tier:'Pro', d:{ kind:'parks', stripes:['#6fd0d0','#f6c21c','#f28a1a','#e2401f','#151618'] } },
@@ -865,9 +880,31 @@ const BOARDS = [
   { id:'hl-pink', brand:'Hyperlight', name:'Pink Static', src:'pass', d:{ kind:'graffiti', base:'#ff86c0', ink:'#141414', accent:'#25b8ff', top:'#1a1a1d' } },
   { id:'ss-sunset', brand:'Slingingshot', name:'Sunset S', src:'pass', d:{ kind:'sling', base:'#f08a5a', grad:'#d9466a', s:'#ffffff', accent:'#ffffff' } },
   { id:'hl-neon', brand:'Hyperlight', name:'Neon Guara', src:'pass', d:{ kind:'guara', base:'#0f6b4f', wood:'#5b3b22', bird:'#05261c', neon:true } },
+  { id:'lf-butterstick', brand:'Liquidy Forces', name:'Butterstick Pro', src:'shop', price:1250, tier:'Pro', d:{ kind:'design', m:'drip', word:'LIQUIDY FORCES', a:'#f3e6c4', b:'#e8d29b', c:'#f6c21c', cols:['#f6c21c','#e8a21a'], ink:'#3a2a1a', top:'#2a2118' } },
+  { id:'lf-rdx', brand:'Liquidy Forces', name:'RDX', src:'pass', d:{ kind:'design', m:'stripes', word:'LIQUIDY FORCES', a:'#141518', b:'#1f2226', cols:['#e2401f','#f28a1a'], ink:'#ffffff', top:'#141518' } },
+  { id:'lf-trip', brand:'Liquidy Forces', name:'Trip', src:'free', d:{ kind:'design', m:'swirl', word:'LIQUIDY FORCES', a:'#2b1f5c', b:'#5b2a8a', cols:['#ff5fa2','#ffd23a','#33d1c4','#7a5cff'], ink:'#ffffff', top:'#1d1640' } },
+  { id:'hl-murray', brand:'Hyperlight', name:'Murray Pro', src:'shop', price:1300, tier:'Pro', d:{ kind:'design', m:'sunburst', word:'HYPERLIGHT', a:'#1a2a52', b:'#0f1a35', c:'#f2b23a', cols:['#f2b23a'], ink:'#ffffff', top:'#0f1a35' } },
+  { id:'hl-rusty', brand:'Hyperlight', name:'Rusty Pro', src:'shop', price:1200, tier:'Pro', d:{ kind:'design', m:'blocks', word:'HYPERLIGHT', a:'#f2efe6', b:'#e6e1d4', cols:['#2bb3a8','#f2c230','#e2401f','#151618'], ink:'#151618', top:'#202326' } },
+  { id:'hl-cadence', brand:'Hyperlight', name:'Cadence', src:'pass', d:{ kind:'design', m:'floral', word:'HYPERLIGHT', a:'#f7c6d9', b:'#c9a6e8', cols:['#ffffff','#ff7aa8','#8a5cd6'], ink:'#3a1f4a', top:'#3a1f4a' } },
+  { id:'hl-codyak', brand:'Hyperlight', name:'Codyak', src:'free', d:{ kind:'design', m:'waves', word:'HYPERLIGHT', a:'#0f4c8a', b:'#1f7ac4', cols:['#ffffff','#8fd8ff'], ink:'#ffffff', top:'#0c2a4a' } },
+  { id:'rx-blackout', brand:'Ronixes', name:'One Blackout', src:'shop', price:1400, tier:'Pro', d:{ kind:'design', m:'blackout', word:'RONIXES', a:'#0c0c0d', b:'#1a1a1c', cols:['#2e2f33'], ink:'#34363b', top:'#0c0c0d' } },
+  { id:'rx-flexbox', brand:'Ronixes', name:'Kinetik Project Flexbox', src:'shop', price:1150, tier:'Pro', d:{ kind:'design', m:'flex', word:'RONIXES', a:'#d9dde0', b:'#b9bfc4', cols:['#25b8ff','#151618'], ink:'#15191d', top:'#1c1f23' } },
+  { id:'rx-julia', brand:'Ronixes', name:'Julia Rick', src:'pass', d:{ kind:'design', m:'art', word:'RONIXES', a:'#ff8fbf', b:'#3fd0c8', cols:['#ffffff','#ffd23a','#7a2c52'], ink:'#ffffff', top:'#2a1a2e' } },
 ];
 BOARDS.forEach(b => b.type = 'board');
 const ITEMS = new Map([...VESTS, ...HELMETS, ...BOARDS].map(i => [i.id, i]));
+// old starter items became the Park set; every player owns the whole Park set; season 2 of the pass starts fresh
+const PARK_OLD = { 'park-teal':'park-board-0', 'park-night':'park-board-1', 'park-sunset':'park-board-0', 'park-timber':'park-board-0', 'park-orange':'park-vest-2', 'h-white':'park-helmet-7', 'h-black':'park-helmet-1', 'h-grey':'park-helmet-1', 'h-lime':'park-helmet-5', 'h-red':'park-helmet-3' };
+const PASS_SEASON = 2;
+function fixStarter(){
+  save.owned = (save.owned || []).map(id => PARK_OLD[id] || id).filter((id, i, a) => ITEMS.has(id) && a.indexOf(id) === i);
+  for (const it of ITEMS.values()) if (it.parkIdx != null && !save.owned.includes(it.id)) save.owned.push(it.id);
+  for (const k of ['vest','helmet','board']){ const v = PARK_OLD[save.outfit[k]] || save.outfit[k], it = ITEMS.get(v); save.outfit[k] = it && it.type === k && save.owned.includes(v) ? v : `park-${k}-${k === 'vest' ? 2 : k === 'helmet' ? 7 : 0}`; }
+  if (!save.pass || save.pass.season !== PASS_SEASON) save.pass = { xp:0, premium: !!(save.pass && save.pass.premium), free:[], prem:[], season:PASS_SEASON };
+}
+fixStarter();
+const parkCurrent = k => { const w = ITEMS.get(save.outfit[k]); return w && w.parkIdx != null ? w.id : `park-${k}-0`; };
+const parkShown = it => it.parkIdx == null || it.id === parkCurrent(it.parkKey);
 for (const [k, list] of [['vest', VESTS], ['helmet', HELMETS], ['board', BOARDS]]) if (!ITEMS.has(save.outfit[k]) || !save.owned.includes(save.outfit[k])) save.outfit[k] = list[0].id;
 const SKINS = ['#f2cfb2','#e2b08b','#c98d68','#a86b47','#7d4a2f','#56331f'];
 const HAIRC = ['#141110','#2b1d14','#5a3a22','#a87b45','#d9b26a','#8c3b1f','#8d8a86'];
@@ -875,10 +912,9 @@ const CAPC = ['#1b2733','#f2f2ef','#c4282e','#3e4a2e','#c8b48f','#ff6a2b'];
 const TOPC = ['#1b2733','#f2f2ef','#0f4c5c','#c8b48f','#6a2e3a','#2b2b2b','#3a6ea5'];
 const SHORTC = ['#2f6d8f','#3e4a2e','#151618','#c8b48f','#e2694b','#2a3fa0','#7a2c52','#e8e4da'];
 
-const PASS_TIERS = 30, XP_PER_TIER = 800;
-const FREE_REWARDS = { 3:{tokens:15}, 6:{item:'h-grey'}, 9:{tokens:15}, 12:{item:'park-sunset'}, 15:{tokens:20}, 18:{item:'h-lime'}, 21:{tokens:20}, 24:{item:'park-timber'}, 27:{tokens:25}, 30:{tokens:30} };
-const PREM_REWARDS = { 1:{tokens:25}, 2:{item:'my-h-sand'}, 4:{tokens:50}, 5:{item:'rx-parks-mono'}, 7:{tokens:25}, 8:{item:'fol-pass'}, 10:{tokens:50}, 11:{item:'lf-h-charcoal'}, 13:{tokens:25}, 14:{item:'hl-pink'},
-  16:{tokens:50}, 17:{item:'rx-pass'}, 19:{tokens:25}, 20:{item:'lf-h-geo'}, 22:{tokens:50}, 23:{item:'ss-sunset'}, 25:{tokens:25}, 26:{item:'my-pass'}, 27:{item:'sb-h-orange'}, 28:{tokens:50}, 29:{item:'sb-h-blueflame'}, 30:{item:'hl-neon'} };
+const PASS_TIERS = 100, XP_PER_TIER = 2500;   // about 500,000 trick points for 2 tiers
+const FREE_REWARDS = { 1:{item:'lf-trip'}, 2:{tokens:25}, 4:{tokens:20}, 5:{tokens:20}, 8:{tokens:25}, 9:{tokens:20}, 11:{tokens:25}, 13:{tokens:20}, 14:{tokens:25}, 17:{tokens:20}, 18:{tokens:25}, 19:{tokens:20}, 20:{item:'sb-h-icon'}, 22:{tokens:25}, 24:{tokens:20}, 25:{tokens:20}, 28:{tokens:25}, 29:{tokens:20}, 31:{tokens:25}, 33:{tokens:20}, 34:{tokens:25}, 37:{tokens:20}, 38:{tokens:25}, 39:{tokens:20}, 40:{item:'fol-signal'}, 42:{tokens:25}, 44:{tokens:20}, 45:{tokens:20}, 48:{tokens:25}, 49:{tokens:20}, 51:{tokens:25}, 53:{tokens:20}, 54:{tokens:25}, 57:{tokens:20}, 58:{tokens:25}, 59:{tokens:20}, 60:{item:'hl-codyak'}, 62:{tokens:25}, 64:{tokens:20}, 65:{tokens:20}, 68:{tokens:25}, 69:{tokens:20}, 71:{tokens:25}, 73:{tokens:20}, 74:{tokens:25}, 77:{tokens:20}, 78:{tokens:25}, 79:{tokens:20}, 80:{item:'lf-h-hero'}, 82:{tokens:25}, 84:{tokens:20}, 85:{tokens:20}, 88:{tokens:25}, 89:{tokens:20}, 91:{tokens:25}, 93:{tokens:20}, 94:{tokens:25}, 97:{tokens:20}, 98:{tokens:25}, 99:{tokens:20}, 100:{item:'rx-party'} };
+const PREM_REWARDS = { 1:{tokens:25}, 2:{item:'my-h-sand'}, 3:{tokens:25}, 4:{tokens:50}, 6:{tokens:25}, 7:{item:'rx-julia'}, 8:{tokens:50}, 9:{tokens:25}, 11:{item:'fol-pass'}, 12:{tokens:50}, 13:{tokens:25}, 14:{tokens:25}, 16:{item:'lf-h-charcoal'}, 17:{tokens:25}, 18:{tokens:25}, 19:{tokens:50}, 21:{item:'hl-pink'}, 22:{tokens:25}, 23:{tokens:50}, 24:{tokens:25}, 25:{item:'my-h-shiznit'}, 27:{tokens:50}, 28:{tokens:25}, 29:{tokens:25}, 30:{item:'rx-parks-mono'}, 32:{tokens:25}, 33:{tokens:25}, 34:{tokens:50}, 35:{item:'my-majestic'}, 37:{tokens:25}, 38:{tokens:50}, 39:{item:'lf-h-geo'}, 40:{tokens:25}, 42:{tokens:50}, 43:{tokens:25}, 44:{item:'ss-sunset'}, 45:{tokens:25}, 47:{tokens:25}, 48:{tokens:25}, 49:{item:'sb-h-festival'}, 50:{tokens:50}, 52:{tokens:25}, 53:{item:'fol-pharaoh'}, 54:{tokens:50}, 55:{tokens:25}, 57:{tokens:50}, 58:{item:'rx-pass'}, 59:{tokens:25}, 60:{tokens:25}, 62:{tokens:25}, 63:{item:'lf-h-flash'}, 64:{tokens:25}, 65:{tokens:50}, 67:{item:'hl-cadence'}, 68:{tokens:25}, 69:{tokens:50}, 70:{tokens:25}, 72:{item:'sb-h-orange'}, 73:{tokens:50}, 74:{tokens:25}, 75:{tokens:25}, 77:{item:'lf-spector'}, 78:{tokens:25}, 79:{tokens:25}, 80:{tokens:50}, 81:{item:'my-pass'}, 83:{tokens:25}, 84:{tokens:50}, 85:{tokens:25}, 86:{item:'lf-rdx'}, 88:{tokens:50}, 89:{tokens:25}, 90:{tokens:25}, 91:{item:'sb-h-blueflame'}, 93:{tokens:25}, 94:{tokens:25}, 95:{item:'my-star'}, 96:{tokens:50}, 98:{tokens:25}, 99:{tokens:50}, 100:{item:'hl-neon'} };
 const premReward = t => PREM_REWARDS[t] || null;
 const passTier = () => Math.min(PASS_TIERS, 1 + Math.floor(save.pass.xp / XP_PER_TIER));
 
@@ -1093,6 +1129,44 @@ function paintBoard(b){
     t.fillStyle = acc; t.font = '700 40px Barlow, Arial'; t.fillText('150', 520, 160);
     t.strokeStyle = '#333'; t.lineWidth = 2; for (let i=0;i<7;i++){ t.beginPath(); t.arc(120 + i*36, 120 + (i%3)*30, 10 + (i%2)*8, 0, 7); t.stroke(); } t.beginPath(); t.moveTo(160,160); t.lineTo(440,160); t.stroke();
     inserts(t);
+  } else if (d.kind === 'design'){
+    const g = s.createLinearGradient(0,0,BW,0); g.addColorStop(0, d.a); g.addColorStop(1, d.b); s.fillStyle = g; s.fillRect(0,0,BW,BH);
+    const C = d.cols, m = d.m;
+    if (m === 'drip'){
+      s.fillStyle = d.c; s.fillRect(700, 0, BW - 700, BH);
+      for (let y=4; y<BH; y+=22){ const L = srnd(30, 230); s.fillStyle = C[(y/22|0) % C.length]; s.fillRect(700 - L, y, L + 2, 13); s.beginPath(); s.arc(700 - L, y + 6.5, 6.5, 0, 7); s.fill(); }
+      s.strokeStyle = d.ink; s.globalAlpha = 0.35; s.lineWidth = 3; for (let k=0;k<6;k++){ s.beginPath(); for (let xx=0; xx<=420; xx+=10){ const yy = 30 + k*50 + Math.sin(xx/40 + k)*10; xx ? s.lineTo(xx, yy) : s.moveTo(xx, yy); } s.stroke(); } s.globalAlpha = 1;
+    } else if (m === 'stripes'){
+      for (let k=-12; k<34; k++){ s.fillStyle = C[(k + 40) % C.length]; s.globalAlpha = k % 3 === 0 ? 0.95 : 0.0; s.beginPath(); s.moveTo(k*40, 0); s.lineTo(k*40 + 26, 0); s.lineTo(k*40 + 26 - 200, BH); s.lineTo(k*40 - 200, BH); s.closePath(); s.fill(); }
+      s.globalAlpha = 1; s.fillStyle = C[0]; s.fillRect(0, BH/2 - 6, BW, 12);
+    } else if (m === 'swirl'){
+      for (const [cx, cy, n] of [[300, 160, 12], [780, 120, 9]]) for (let k=n; k>0; k--){ s.fillStyle = C[k % C.length]; s.beginPath(); s.arc(cx + Math.sin(k)*6, cy + Math.cos(k)*6, k*26, 0, 7); s.fill(); }
+    } else if (m === 'sunburst'){
+      s.fillStyle = d.c; for (let i=0;i<28;i++){ if (i % 2) continue; const a0 = i/28*6.283, a1 = (i + 1)/28*6.283; s.beginPath(); s.moveTo(512, 160); s.lineTo(512 + Math.cos(a0)*900, 160 + Math.sin(a0)*900); s.lineTo(512 + Math.cos(a1)*900, 160 + Math.sin(a1)*900); s.closePath(); s.globalAlpha = 0.35; s.fill(); }
+      s.globalAlpha = 1; s.beginPath(); s.arc(512, 160, 70, 0, 7); s.fill();
+    } else if (m === 'blocks'){
+      for (let i=0;i<26;i++){ s.fillStyle = C[i % C.length]; s.fillRect(srnd(0, BW - 60), srnd(0, BH - 40), srnd(50, 170), srnd(30, 110)); }
+    } else if (m === 'floral'){
+      for (let i=0;i<26;i++){ const cx = srnd(0,BW), cy = srnd(0,BH), r = srnd(14, 34), col = C[i % C.length]; s.fillStyle = col; for (let k=0;k<5;k++){ s.save(); s.translate(cx, cy); s.rotate(k*1.2566); s.beginPath(); s.ellipse(0, -r, r*0.5, r*0.9, 0, 0, 7); s.fill(); s.restore(); } s.fillStyle = '#ffd23a'; s.beginPath(); s.arc(cx, cy, r*0.35, 0, 7); s.fill(); }
+    } else if (m === 'waves'){
+      s.lineWidth = 6; for (let k=0;k<12;k++){ s.strokeStyle = C[k % C.length]; s.globalAlpha = 0.25 + (k % 3)*0.2; s.beginPath(); for (let xx=0; xx<=BW; xx+=8){ const yy = k*28 + Math.sin(xx/70 + k*0.7)*14; xx ? s.lineTo(xx, yy) : s.moveTo(xx, yy); } s.stroke(); } s.globalAlpha = 1;
+    } else if (m === 'blackout'){
+      const sh = s.createLinearGradient(0, 0, BW, BH); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.48, 'rgba(255,255,255,.07)'); sh.addColorStop(0.52, 'rgba(255,255,255,.07)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); s.fillStyle = sh; s.fillRect(0,0,BW,BH);
+    } else if (m === 'flex'){
+      s.fillStyle = C[1]; s.fillRect(0, 0, BW, 26); s.fillRect(0, BH - 26, BW, 26);
+      s.strokeStyle = C[0]; s.lineWidth = 4; for (let k=0;k<7;k++){ const y = 60 + k*33; s.beginPath(); s.moveTo(40, y); s.lineTo(BW - 40, y); s.setLineDash([60 + k*8, 18]); s.stroke(); } s.setLineDash([]);
+      s.fillStyle = C[0]; s.font = 'italic 900 44px "Barlow Condensed", Impact, sans-serif'; s.textAlign = 'center'; s.textBaseline = 'middle'; s.fillText('FLEXBOX', 860, 250);
+    } else if (m === 'art'){
+      for (let i=0;i<40;i++){ s.fillStyle = C[i % C.length]; s.globalAlpha = 0.75; s.beginPath(); s.ellipse(srnd(0,BW), srnd(0,BH), srnd(10,60), srnd(8,40), srnd(0,3), 0, 7); s.fill(); }
+      s.globalAlpha = 1; for (let i=0;i<10;i++) upright(s, srnd(40, BW - 40), srnd(40, BH - 40), srnd(0.25, 0.45), heartArrow);
+    }
+    s.fillStyle = d.ink; s.font = 'italic 900 104px "Barlow Condensed", Impact, sans-serif'; s.textAlign = 'center'; s.textBaseline = 'middle'; s.globalAlpha = m === 'blackout' ? 1 : 0.92; s.fillText(d.word, 512, 150); s.globalAlpha = 1;
+    s.font = '700 34px Barlow, Arial, sans-serif'; s.fillText(b.name.toUpperCase(), 512, 232);
+    t.fillStyle = d.top; t.fillRect(0,0,BW,BH); dots(t, 1400, 'rgba(255,255,255,.05)', 2);
+    t.fillStyle = C[0]; t.fillRect(0, 0, BW, 16); t.fillRect(0, BH - 16, BW, 16);
+    t.fillStyle = m === 'blackout' ? '#3a3c41' : C[0]; t.font = 'italic 900 70px "Barlow Condensed", Impact, sans-serif'; t.textAlign = 'center'; t.textBaseline = 'middle'; t.fillText(d.word, 512, 140);
+    t.font = '700 24px Barlow, Arial, sans-serif'; t.fillStyle = 'rgba(255,255,255,.7)'; t.fillText(b.name.toUpperCase(), 512, 196);
+    inserts(t);
   } else if (d.kind === 'guara'){
     s.fillStyle = d.base; s.fillRect(0,0,BW,BH); woodGrain(s, 0, BH, d.base, 'rgba(255,255,255,.25)');
     upright(s, 560, 150, 1.05, x => bird(x, d.bird, d.neon ? '#33ff9e' : 'rgba(90,110,220,.5)'));
@@ -1133,9 +1207,11 @@ function paintHelmet(h){
   if (d.kind === 'mystic'){
     if (d.fade){ const a = new THREE.Color(d.base), bcol = new THREE.Color(d.fade), c = new THREE.Color(); for (let px=0; px<HW; px+=4){ let du = Math.abs(px/HW - 0.25); du = Math.min(du, 1 - du); c.copy(a).lerp(bcol, smoothstep(0.15, 0.5, du)); x.fillStyle = '#' + c.getHexString(); x.fillRect(px, 0, 4, HH); } }
     x.fillStyle = 'rgba(0,0,0,.7)'; for (const sx of [-1,1]){ x.beginPath(); if (x.roundRect) x.roundRect(FRONT + sx*46 - 22, 70, 44, 14, 7); else x.rect(FRONT + sx*46 - 22, 70, 44, 14); x.fill(); x.beginPath(); x.arc(FRONT + sx*150, 175, 7, 0, 7); x.fill(); }
-    x.fillStyle = '#ffffff'; x.font = '800 32px Barlow, Arial, sans-serif';
+    if (d.stripe){ x.fillStyle = d.stripe; x.fillRect(0, 250, HW, 14); x.fillRect(FRONT - 9, 0, 18, 250); }
+    x.fillStyle = d.ink || '#ffffff'; x.font = '800 32px Barlow, Arial, sans-serif';
     sides(cx => { 'MYSTICSES'.split('').forEach((ch,i) => x.fillText(ch, cx - 104 + i*26, 205)); });
-    x.font = '600 11px Barlow, Arial'; x.fillStyle = 'rgba(255,255,255,.8)'; x.fillText('V A N D A L', HW*0.66, 238); x.fillText('V A N D A L', HW*0.84, 238);
+    const mdl = (d.model || 'VANDAL').split('').join(' ');
+    x.font = '600 11px Barlow, Arial'; x.globalAlpha = 0.8; x.fillText(mdl, HW*0.66, 238); x.fillText(mdl, HW*0.84, 238); x.globalAlpha = 1;
   } else if (d.kind === 'lfsolid'){
     x.fillStyle = d.ink; x.font = 'italic 900 30px "Barlow Condensed", "Arial Black", sans-serif';
     sides(cx => x.fillText('LIQUIDY FORCES', cx, 210));
@@ -1185,6 +1261,20 @@ function paintHelmet(h){
     };
     seed = 4242; const save0 = seed; mirrored(() => { seed = save0; drawFlames(); });
     x.fillStyle = d.pal[1]; x.font = '600 34px Barlow, Arial, sans-serif'; x.fillText('sandybox', HW*0.64, 214); x.fillText('sandybox', HW*0.86, 214);
+  } else if (d.kind === 'solid' && d.ink){
+    x.fillStyle = shadeHex(d.base, isLight(d.base) ? -0.18 : 0.18); x.fillRect(0, 262, HW, 10);
+    x.fillStyle = d.ink; x.font = 'italic 900 30px "Barlow Condensed", "Arial Black", sans-serif'; sides(cx => x.fillText('WAKESIDE PARK', cx, 214));
+  } else if (d.kind === 'camo'){
+    for (let i=0;i<260;i++){ x.fillStyle = d.cols[i % d.cols.length]; x.beginPath(); const cx = srnd(0,HW), cy = srnd(0,HRIM+30), r = srnd(14,40); for (let k=0;k<7;k++){ const a = k/7*6.283, rr = r*srnd(0.6,1.25); k ? x.lineTo(cx + Math.cos(a)*rr*1.5, cy + Math.sin(a)*rr) : x.moveTo(cx + Math.cos(a)*rr*1.5, cy + Math.sin(a)*rr); } x.closePath(); x.fill(); }
+    x.fillStyle = d.logo; x.font = '600 36px Barlow, Arial, sans-serif'; sides(cx => x.fillText('sandybox', cx + 40, 210));
+  } else if (d.kind === 'festival'){
+    for (let i=-12;i<40;i++){ x.fillStyle = d.cols[(i + 40) % d.cols.length]; x.beginPath(); x.moveTo(i*34, 0); x.lineTo(i*34 + 18, 0); x.lineTo(i*34 + 18 - 160, HRIM + 40); x.lineTo(i*34 - 160, HRIM + 40); x.closePath(); x.fill(); }
+    for (let i=0;i<120;i++){ x.fillStyle = d.cols[Math.floor(srand()*d.cols.length)]; x.beginPath(); x.arc(srnd(0,HW), srnd(0,HRIM), srnd(3,9), 0, 7); x.fill(); }
+    sides(cx => { x.fillStyle = d.base; x.fillRect(cx - 80, 188, 190, 44); x.fillStyle = d.logo; x.font = '600 36px Barlow, Arial, sans-serif'; x.fillText('sandybox', cx + 15, 210); });
+  } else if (d.kind === 'flash'){
+    const bolt = (cx, cy, k) => { x.beginPath(); x.moveTo(cx - 10*k, cy - 60*k); x.lineTo(cx + 26*k, cy - 60*k); x.lineTo(cx + 6*k, cy - 8*k); x.lineTo(cx + 28*k, cy - 8*k); x.lineTo(cx - 22*k, cy + 62*k); x.lineTo(cx - 4*k, cy + 6*k); x.lineTo(cx - 26*k, cy + 6*k); x.closePath(); x.fill(); };
+    x.fillStyle = d.ink; for (let i=0;i<22;i++) bolt(srnd(0,HW), srnd(40,HRIM - 20), srnd(0.35,0.9));
+    x.font = 'italic 900 30px "Barlow Condensed", "Arial Black", sans-serif'; sides(cx => { x.fillStyle = d.base; x.fillRect(cx - 120, 192, 240, 36); x.fillStyle = d.ink; x.fillText('LIQUIDY FORCES', cx, 210); });
   } else if (d.kind === 'sandbox'){
     x.fillStyle = d.logo; x.font = '600 36px Barlow, Arial, sans-serif'; sides(cx => x.fillText('sandybox', cx + 40, 210));
   } else if (d.kind === 'checker'){
@@ -1669,12 +1759,12 @@ const MAPS = {
     cycle:['quadkick','proline1','kicker','proline2','car','proline3','bigkicker','railgarden','connect','minikick','megafun','double']
   },
   pine: {
-    name:'Pine Hollow', blurb:'Cold mountain lake: long rails and tubes, rainbow, kink, A-frame, sunken car and pool funbox',
+    name:'Pine Hollow', blurb:'Cold mountain lake, pro park: Gap & Ledge Line, Twin Tube Line, Pool Line, Step-up Line, Roller Line, kink and rainbow rails',
     light:{ elev:38, azim:140, sun:'#fff4e4', sunI:3.3, exposure:0.55, sky:[3,1.2,0.003,0.8], hemi:['#cfe3ff','#3c4f3c',0.4], fog:'#b7cde0', fogD:0.00045, water:{ deep:'#0b2e3e', scatter:'#2d7d8a', shallow:'#4c7266', horizon:'#c4d8e8', zenith:'#4f84bd' } },
-    lake:{ cx:6, cz:-3, hx:142, hz:86, r:44 }, corners:[[-92,-28],[14,-50],[104,-8],[72,44],[-84,40]],
+    lake:{ cx:8, cz:-4, hx:190, hz:116, r:52 }, corners:[[-124,-38],[18,-68],[140,-12],[98,60],[-114,54]],
     land:{ wet:'#5c5345', sand:'#8f8470', grass:'#4f6b37', dark:'#2d4527', hill:34, mountains:true, trees:'pine' },
     theme:{ top:'#e9edf0', side:'#16191c', trim:'#ff6a2b' },
-    cycle:['quadkick','longrail','minikick','combo','shortbox','bigkicker','rainbow','car','kink','megafun','longtube','kicker','aframe','stepup','olliebox','tube']
+    cycle:['quadkick','proline4','minikick','proline1','car','proline5','bigkicker','proline2','kink','kicker','proline3','rainbow','megafun','longtube','stepup']
   }
 };
 MAPS.boat = {
@@ -1740,7 +1830,7 @@ const OM = {
   white: new THREE.MeshStandardMaterial({ color:'#f2f1ec', roughness:0.8 }), roof: new THREE.MeshStandardMaterial({ color:'#3a3f44', roughness:0.8 }),
   windowGlow: new THREE.MeshStandardMaterial({ color:'#ffd9a0', emissive:'#ffb060', emissiveIntensity:1.2 }),
 };
-const ONLINE = new Set(['kicker','bigkicker','slider','double','table','funbox','stepup','megafun','quadkick','minikick','combo','kickerbox','gapbox','roller','proline1','proline2','proline3']);
+const ONLINE = new Set(['kicker','bigkicker','slider','double','table','funbox','stepup','megafun','quadkick','minikick','combo','kickerbox','gapbox','roller','proline1','proline2','proline3','proline4','proline5']);
 function profileMesh(len, w, hfn, matSide, matTop, steps=24){
   const s = new THREE.Shape(); s.moveTo(0,-0.45); s.lineTo(0, hfn(0)); for (let i=1;i<=steps;i++){ const u = i/steps*len; s.lineTo(u, hfn(u)); } s.lineTo(len,-0.45); s.closePath();
   const g = new THREE.ExtrudeGeometry(s, { depth:w, bevelEnabled:false, steps:1 }); g.translate(0,0,-w/2); g.rotateY(Math.PI/2); g.computeVertexNormals();
@@ -1763,9 +1853,9 @@ function edgeBand(ob, u0, len, v, hfn, depth = 0.09){
   const m = new THREE.Mesh(g, OM.trim); m.position.set(v, 0, -u0); ob.mesh.add(m);
 }
 // a logo panel on the side of a feature
-const decalTex = (() => { let t = null; return () => { if (t) return t; const c = mkCanvas(512, 128), x = c.getContext('2d');
-  x.fillStyle = '#1d3c70'; x.fillRect(0,0,512,128); x.fillStyle = '#ffffff'; x.font = 'italic 900 64px "Barlow Condensed", "Arial Narrow", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('WAKESIDE', 256, 58);
-  x.font = '600 18px Barlow, Arial, sans-serif'; x.fillText('GOLDEN SANDS CABLE PARK', 256, 104); t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }; })();
+const decalTex = (() => { const cache = {}; return () => { const id = world.id || 'golden', def = MAPS[id] || MAPS.golden; if (cache[id]) return cache[id]; const c = mkCanvas(512, 128), x = c.getContext('2d');
+  x.fillStyle = id === 'pine' ? '#16191c' : def.theme.trim; x.fillRect(0,0,512,128); if (id === 'pine'){ x.fillStyle = def.theme.trim; x.fillRect(0, 0, 512, 8); x.fillRect(0, 120, 512, 8); } x.fillStyle = '#ffffff'; x.font = 'italic 900 64px "Barlow Condensed", "Arial Narrow", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('WAKESIDE', 256, 58);
+  x.font = '600 18px Barlow, Arial, sans-serif'; x.fillText(def.name.toUpperCase() + ' CABLE PARK', 256, 104); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; cache[id] = t; return t; }; })();
 function sideDecal(ob, uMid, v, y, len = 2.4, ht = 0.6){
   const m = new THREE.Mesh(new THREE.PlaneGeometry(len, ht), new THREE.MeshStandardMaterial({ map: decalTex(), roughness:0.6 }));
   m.position.set(v + Math.sign(v)*0.02, y, -uMid); m.rotation.y = Math.sign(v) > 0 ? Math.PI/2 : -Math.PI/2; m.userData.noBake = true; ob.mesh.add(m);
@@ -1782,7 +1872,7 @@ function railMesh(ob, u0, len, topFn, r=0.07, v0=0){
 }
 function makeObstacle(kind, o, d){
   const ob = { kind, o:new V3(o.x,0,o.z), d:new V3(d.x,0,d.z), l:new V3(-d.z,0,d.x), ramps:[], grinds:[], mesh:new THREE.Group(), label:'', uMax:0 };
-  const LBL = { kicker:'Kicker', bigkicker:'Big Kicker', slider:'Slider Kicker', double:'Double Kicker', table:'Table-top', funbox:'Funbox', box:'Flat Box', rail:'Rail', tube:'Tube', rainbow:'Rainbow Rail', aframe:'A-frame', ollierail:'Ollie Rail', olliebox:'Ollie Box', pipe:'Pipe', kink:'Kink Rail', proline1:'Pool Line', proline2:'Step-up Line', proline3:'Roller Line', kickerbox:'Kicker Box', gapbox:'Gap Box', roller:'Roller', connect:'Box to Rail', railgarden:'Rail Garden', crosstube:'Cross Tube', quadkick:'Kicker Choice', minikick:'Mini Kicker', shortbox:'Short Box', car:'Sunken Car', combo:'Pool Funbox', stepup:'Step-up', megafun:'Mega Funbox', longtube:'Long Tube', longrail:'Long Rail' };
+  const LBL = { kicker:'Kicker', bigkicker:'Big Kicker', slider:'Slider Kicker', double:'Double Kicker', table:'Table-top', funbox:'Funbox', box:'Flat Box', rail:'Rail', tube:'Tube', rainbow:'Rainbow Rail', aframe:'A-frame', ollierail:'Ollie Rail', olliebox:'Ollie Box', pipe:'Pipe', kink:'Kink Rail', proline1:'Pool Line', proline2:'Step-up Line', proline3:'Roller Line', proline4:'Gap & Ledge Line', proline5:'Twin Tube Line', kickerbox:'Kicker Box', gapbox:'Gap Box', roller:'Roller', connect:'Box to Rail', railgarden:'Rail Garden', crosstube:'Cross Tube', quadkick:'Kicker Choice', minikick:'Mini Kicker', shortbox:'Short Box', car:'Sunken Car', combo:'Pool Funbox', stepup:'Step-up', megafun:'Mega Funbox', longtube:'Long Tube', longrail:'Long Rail' };
   ob.label = LBL[kind] || kind;
   const grind = (u0,u1,v0,top,tol,hit,ollie) => ob.grinds.push({ u0, u1, v0, top, tol: tol*1.7 + 0.15, hitR:hit*0.8, label:ob.label, ollie:!!ollie });
   const box = (w, h, l, x0, y0, z0, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mat); m.position.set(x0, y0, z0); m.castShadow = true; m.receiveShadow = true; ob.mesh.add(m); return m; };
@@ -1851,6 +1941,30 @@ function makeObstacle(kind, o, d){
     const top = u => 1.05 - 0.55*clamp((u - 10.5)/10, 0, 1);
     grind(10.5, 20.5, 0, top, 0.5, 0.28, true); railMesh(ob, 10.5, 10, top, 0.08, 0);
     sideDecal(ob, 4.5, -3.01, 0.45, 3.0, 0.65); sideDecal(ob, 4.5, 3.01, 0.45, 3.0, 0.65);
+  }
+  else if (kind === 'proline4'){
+    // GAP & LEDGE LINE: a big kicker over a water gap onto a long table funbox with a ledge rail, then a kink rail to finish
+    const W = 4.2, h = 1.1;
+    addSurface(ob, 0, 4.2, 0, 3.4, kickFn(4.2, 1.3, 1.6));
+    addSurface(ob, 9, 3.2, 0, W, u => RAMP_BASE + (h - RAMP_BASE)*Math.pow(u/3.2, 1.25), false);
+    addSurface(ob, 12.2, 7, 0, W, () => h, true);
+    addSurface(ob, 19.2, 3.2, 0, W, u => h - (h - RAMP_BASE)*Math.pow(u/3.2, 0.8), false);
+    const lt = () => h + 0.2, lv = W/2 - 0.22; grind(12.4, 19, lv, lt, 0.35, 0.2, true); railMesh(ob, 12.4, 6.6, lt, 0.07, lv);
+    sideDecal(ob, 15.7, -W/2 - 0.01, 0.6, 3.2, 0.7); sideDecal(ob, 15.7, W/2 + 0.01, 0.6, 3.2, 0.7);
+    addSurface(ob, 26, 2.2, 0, 1.4, kickFn(2.2, 0.95, 1.15));
+    const kt = u => { const f = u - 28.2; return f < 4 ? 0.95 : f < 8 ? 0.95 - 0.45*(f - 4)/4 : f < 10 ? 0.5 : 0.5 + 0.3*(f - 10)/4; };
+    grind(28.2, 42.2, 0, kt, 0.45, 0.28, false); railMesh(ob, 28.2, 14, kt, 0.075, 0);
+  }
+  else if (kind === 'proline5'){
+    // TWIN TUBE LINE: two parallel tubes to pick from (ollie across to switch tubes), then a big rainbow box
+    for (const sx of [-1, 1]){ const v = sx*1.9; addSurface(ob, 0, 2.4, v, 1.4, kickFn(2.4, 0.8, 1.15)); grind(2.4, 16.4, v, () => 0.8, 0.62, 0.52, false); tubeMesh(ob, 2.4, 14, 0.8, 0.46, v); }
+    addSurface(ob, 18.5, 3.4, 0, 3.6, u => RAMP_BASE + (1.2 - RAMP_BASE)*Math.pow(u/3.4, 1.25), false);
+    const rb = u => 1.2 + 0.55*Math.sin(Math.PI*clamp((u - 21.9)/9, 0, 1));
+    addSurface(ob, 21.9, 9, 0, 3.6, rb, false);
+    addSurface(ob, 30.9, 3.4, 0, 3.6, u => 1.2 - (1.2 - RAMP_BASE)*Math.pow(u/3.4, 0.8), false);
+    const rt = u => rb(u) + 0.2; grind(22.1, 30.7, 1.55, rt, 0.35, 0.2, true); railMesh(ob, 22.1, 8.6, rt, 0.07, 1.55);
+    grind(22.1, 30.7, -1.55, rt, 0.35, 0.2, true); railMesh(ob, 22.1, 8.6, rt, 0.07, -1.55);
+    sideDecal(ob, 26.4, -1.81, 0.7, 3.4, 0.75); sideDecal(ob, 26.4, 1.81, 0.7, 3.4, 0.75);
   }
   else if (kind === 'kickerbox'){
     // kicker onto a flat box, then pop up onto a taller block with a rail along its top edge
@@ -2558,7 +2672,7 @@ function physicsStep(dt){
     if (rider.crashT > 1.9 && !fadeBusy){ rider.crashT = -99; fadeTo(() => respawnAtBail()); }
     rider.prevPop = inp.pop; return;
   }
-  if (prevS > cableS && !skipLap){ rider.lap++; save.stats.laps++; addXP(60); showTrick(`Lap ${rider.lap}`, '', false, [['+60 XP', 'm']]); }
+  if (prevS > cableS && !skipLap){ rider.lap++; save.stats.laps++; addXP(40); showTrick(`Lap ${rider.lap}`, '', false, [['+40 XP', 'm']]); }
   skipLap = false;
   refreshNear();
 
@@ -2738,9 +2852,9 @@ function land(H){
 //  SCORING & XP
 // =====================================================================
 const SPIN_PTS = { 180:800, 360:1800, 540:2800, 720:4000, 900:5500, 1080:7500 };
-const SRC_BONUS = { bigkicker:500, kicker:200, slider:250, double:250, table:300, funbox:300, dock:300, quadkick:250, minikick:100, wake:350, stepup:250, megafun:300, kickerbox:300, gapbox:350, roller:250, proline1:350, proline2:400, proline3:300 };
+const SRC_BONUS = { bigkicker:500, kicker:200, slider:250, double:250, table:300, funbox:300, dock:300, quadkick:250, minikick:100, wake:350, stepup:250, megafun:300, kickerbox:300, gapbox:350, roller:250, proline1:350, proline2:400, proline3:300, proline4:450, proline5:350 };
 const GRAB_MULT = [1, 1.10, 1.25, 1.30];
-const GRIND_EXIT = new Set(['rail','tube','box','rainbow','aframe','kink','ollierail','olliebox','pipe','funbox','longrail','longtube','car','combo','megafun','shortbox','kickerbox','gapbox','connect','railgarden','crosstube','proline1','proline2','proline3']);
+const GRIND_EXIT = new Set(['rail','tube','box','rainbow','aframe','kink','ollierail','olliebox','pipe','funbox','longrail','longtube','car','combo','megafun','shortbox','kickerbox','gapbox','connect','railgarden','crosstube','proline1','proline2','proline3','proline4','proline5']);
 // base points come from the trick; every different grab held in the same jump raises the multiplier
 function trickName(a){
   const spinDeg = Math.round(Math.abs(a.spin)/Math.PI)*180;
@@ -2781,7 +2895,7 @@ function scoreLanding(){
   safe(() => bookAdd(T.keys), 'trick book'); safe(() => careerAdd(total), 'career');
   const ev = { t:'land', keys:T.keys, grabs:T.grabs, airT:a.t, combo, grade, map:world.id, boat:!!world.boat };
   safe(() => { goalEvent(ev); goalEvent({ t:'score', score, map:world.id }); }, 'daily'); safe(() => tutEvent(ev), 'tutorial');
-  const xp = Math.max(1, Math.round(total/16)); addXP(xp);
+  const xp = Math.max(1, Math.round(total/100)); addXP(xp);
   save.stats.tricks++; save.stats.airTime += a.t;
   if (total > save.stats.bestTrickPts){ save.stats.bestTrickPts = total; save.stats.bestTrick = name; }
   if (score > (save.best[world.id] || 0)){ save.best[world.id] = score; scoreDirty = true; }
@@ -2972,7 +3086,7 @@ function endContest(){
   if (best){ save.contest[map] = final; try { localStorage.setItem('wakeside-ghost-' + map, JSON.stringify({ score: final, frames: contest.frames })); } catch(e) {} }
   const wk = weekKey(); let ev = '';
   if (map === weeklyMap()){ if (!save.weekly || save.weekly.wk !== wk || final > save.weekly.score){ save.weekly = { wk, score: final }; } ev = ' This counts for the weekly event.'; }
-  addXP(Math.round(final/40)); persist(); pushScores(true);
+  addXP(Math.round(final/250)); persist(); pushScores(true);
   if (!app.paused) togglePause(); $('pause').hidden = true;
   openDialog(best ? 'New contest best!' : 'Contest over',
     `Points ${contest.pts.toLocaleString()} × variety ${variety.toFixed(2)} (${contest.keys.size} different tricks) = ${final.toLocaleString()}.` + (best ? ' Your ghost is saved, so you can race it next time.' : ` Your best here is ${prev.toLocaleString()}.`) + ev,
@@ -3556,6 +3670,7 @@ function loadAccount(d){
   if (d.pass) save.pass = Object.assign({ xp:0, premium:false, free:[], prem:[] }, d.pass);
   if (d.stats) save.stats = Object.assign({}, save.stats, d.stats);
   if (d.outfit) save.outfit = Object.assign({}, save.outfit, d.outfit);
+  fixStarter();
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e) {}
   gameRider.setOutfit(save.outfit); lockerRider.setOutfit(save.outfit); updateTokenLabels();
 }
@@ -3790,7 +3905,7 @@ function sendPresence(dt){
 }
 const OUTFIT_KEYS = { head:['helmet','cap','none'], hair:['short','long','buzz','bun'], top:null };
 function cleanOutfit(o){
-  const out = Object.assign({}, save.outfit, { vest:'park-orange', helmet:'h-white', board:'park-teal', head:'helmet' });
+  const out = Object.assign({}, save.outfit, { vest:'park-vest-2', helmet:'park-helmet-7', board:'park-board-0', head:'helmet' });
   if (!o || typeof o !== 'object') return out;
   const isCol = v => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
   for (const k of ['vest','helmet','board']){ const it = ITEMS.get(o[k]); if (it && it.type === k) out[k] = o[k]; }
@@ -4103,7 +4218,7 @@ function renderPass(){
   for (let i=1;i<=PASS_TIERS;i++){ const c = rewardCell(i, premReward(i), 'prem'); c.style.gridRow = 3; c.style.gridColumn = i; tr.appendChild(c); }
   tr.scrollLeft = Math.max(0, (t-2)*120);
 }
-$('premBtn').addEventListener('click', () => openDialog('Premium Pass · €4.99', 'Premium adds 25 or 50 tokens every few tiers, plus exclusive vests, boards and helmets. ' + TEST_NOTE + ' Unlock Premium in test mode?', () => { save.pass.premium = true; save.stats.buys = (save.stats.buys||0) + 1; addSale('premium', 1, 4.99); persist(); renderPass(); toast('Premium Pass unlocked (test mode).'); }, 'Unlock (test)'));
+$('premBtn').addEventListener('click', () => openDialog('Premium Pass · €4.99', 'Premium adds 25 or 50 tokens on most of the 100 tiers, plus 22 exclusive vests, boards and helmets. ' + TEST_NOTE + ' Unlock Premium in test mode?', () => { save.pass.premium = true; save.stats.buys = (save.stats.buys||0) + 1; addSale('premium', 1, 4.99); persist(); renderPass(); toast('Premium Pass unlocked (test mode).'); }, 'Unlock (test)'));
 
 // ---- replays list
 function renderReplays(){
@@ -4250,7 +4365,7 @@ function renderManage(){
   g1.append(tIn, btn('Send tokens', async () => { const n = Math.round(+tIn.value); if (!(n > 0 && n <= 100000)) return toast('Enter 1 to 100,000 tokens.'); if (await sendGift({ kind:'tokens', amount:n })) toast(`Sent ${n.toLocaleString()} tokens to ${nm}.`); }));
   const g2 = grp('Season pass'), lvIn = num('Tiers', 1, 'Pass tiers to gift');
   g2.append(btn(p.premium ? 'Already has Premium' : 'Give Premium Pass', async () => { if (await sendGift({ kind:'premium' })) toast(`Premium Pass sent to ${nm}.`); }, 'btn'), lvIn, btn('Send pass levels', async () => { const n = Math.round(+lvIn.value); if (!(n > 0 && n <= PASS_TIERS)) return toast(`Enter 1 to ${PASS_TIERS} tiers.`); if (await sendGift({ kind:'tiers', amount:n })) toast(`Sent ${n} pass tier${n === 1 ? '' : 's'} to ${nm}.`); }, 'btn ghost'));
-  for (const [label, arr] of [['Wakeboards', BOARDS], ['Helmets', HELMETS.filter(h => h.src !== 'legacy')], ['Vests', VESTS]]){
+  for (const [label, arr] of [['Wakeboards', BOARDS], ['Helmets', HELMETS], ['Vests', VESTS]].map(([l, a]) => [l, a.filter(i => i.parkIdx == null)])){
     const g = grp(label), sel = el('select'); sel.setAttribute('aria-label', label + ' to gift');
     for (const it of arr){ const o = document.createElement('option'); o.value = it.id; o.textContent = `${it.brand} · ${it.name}${owned.includes(it.id) ? ' (owned)' : ''}`; sel.appendChild(o); }
     g.append(sel, btn('Send', async () => { const it = ITEMS.get(sel.value); if (it && await sendGift({ kind:'item', item:it.id })) toast(`Sent ${it.name} to ${nm}.`); }));
@@ -4292,7 +4407,12 @@ function renderLocker(){
   const ownedGrid = (list, key, title) => {
     body.appendChild(el('div', 'sec', title));
     const g = el('div', 'vgrid'); body.appendChild(g);
-    for (const it of list.filter(i => save.owned.includes(i.id))) g.appendChild(itemCard(it, o[key] === it.id, () => { if (key === 'helmet') save.outfit.head = 'helmet'; setOutfit(key, it.id); }));
+    const worn = ITEMS.get(o[key]);
+    if (worn && worn.parkIdx != null){
+      const c = el('div', 'opts'); body.insertBefore(el('div', 'sec', `Park ${key} colour`), g); body.insertBefore(c, g);
+      PARK_COLS.forEach(([n, col], k) => c.appendChild(swatch(col, worn.parkIdx === k, () => setOutfit(key, `park-${key}-${k}`), n)));
+    }
+    for (const it of list.filter(i => save.owned.includes(i.id) && parkShown(i))) g.appendChild(itemCard(it, o[key] === it.id, () => { if (key === 'helmet') save.outfit.head = 'helmet'; setOutfit(key, it.id); }, it.parkIdx != null ? el('div', 'br', 'Tap for 8 colours') : null));
     const l = el('button', 'link', 'Get more in the shop or the season pass →'); l.type = 'button'; l.addEventListener('click', () => show('shop')); body.appendChild(l);
   };
   if (lockerTab === 'Vest') ownedGrid(VESTS, 'vest', 'Your vests');
