@@ -104,6 +104,10 @@ body.studio .navright{display:none}
 .homelinks{position:fixed;z-index:19;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:18px}
 .homelinks button{background:none;border:0;cursor:pointer;font-size:15px;color:rgba(255,255,255,.78);padding:6px 0}
 .homelinks button:hover{color:#fff}
+.homelinks a{font-size:13px;color:rgba(255,255,255,.6);text-decoration:none;padding:7px 0}
+.homelinks a:hover{color:#fff}
+.legal{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px}
+.legal a{color:inherit;opacity:.8}
 
 .panel{max-width:980px;margin:0 auto;background:rgba(14,20,44,.84);border:1px solid var(--line);border-radius:10px;padding:22px clamp(16px,3vw,30px) 26px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .panel h2{margin:0 0 4px;font-size:clamp(34px,5vw,52px);line-height:1}
@@ -531,7 +535,7 @@ body.touch-ui #keys,body.touch-ui #minimap{display:none}
   <div class="tagline" aria-hidden="true"><b>Let's<br>hit it</b><span>session's on · grab your board</span></div>
   <svg class="splat" style="left:-40px;bottom:-60px;width:520px" viewBox="0 0 200 160" aria-hidden="true"><g fill="#ff3d8b" opacity=".45"><path d="M60 80c0-30 30-50 60-40s40 40 20 60-30 30-60 20-20-10-20-40z"/><circle cx="160" cy="40" r="6"/><circle cx="176" cy="70" r="3"/><circle cx="30" cy="40" r="4"/><circle cx="20" cy="110" r="7"/><circle cx="150" cy="130" r="5"/></g><g fill="#29d3ff" opacity=".35"><path d="M100 110c10-20 40-20 50 0s-10 30-30 28-30-8-20-28z"/><circle cx="185" cy="120" r="4"/></g></svg>
   <div id="homeName"></div>
-  <div class="homelinks"><button id="howBtn" type="button">How to play</button><button id="aboutBtn" type="button">About</button></div>
+  <div class="homelinks"><button id="howBtn" type="button">How to play</button><button id="aboutBtn" type="button">About</button><a href="https://wakeside.org/terms" target="_blank" rel="noopener">Terms</a><a href="https://wakeside.org/refunds" target="_blank" rel="noopener">Refunds</a><a href="https://wakeside.org/privacy" target="_blank" rel="noopener">Privacy</a></div>
 </section>
 
 <section id="pass" class="scr" hidden>
@@ -644,7 +648,8 @@ body.touch-ui #keys,body.touch-ui #minimap{display:none}
     <h2 class="graf">Tokens</h2>
     <div class="tokbal"><svg width="52" height="52" viewBox="0 0 64 64" aria-hidden="true"><use href="#coinSym"/></svg><div><span class="lbl">You have</span><b id="tokBal">0</b></div><p>Tokens pay for vests, boards and helmets in the Shop and for the Premium Pass.</p></div>
     <div class="tokgrid" id="tokGrid"></div>
-    <p class="tokfoot">One payment, no subscription. Tokens can't be turned back into money. Test mode: no real payment is taken yet.</p>
+    <p class="tokfoot">One payment, no subscription. Tokens are delivered straight away and have no cash value. <b>All sales are final</b>: by buying you agree that delivery starts immediately and you give up the 14-day right to cancel. If a purchase doesn't arrive, we fix it. Under 18? Ask a parent first. Test mode: no real payment is taken yet.</p>
+    <div class="legal"><a href="https://wakeside.org/terms" target="_blank" rel="noopener">Terms</a><a href="https://wakeside.org/refunds" target="_blank" rel="noopener">Refunds</a><a href="https://wakeside.org/privacy" target="_blank" rel="noopener">Privacy</a></div>
   </div>
 </section>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -664,6 +669,7 @@ body.touch-ui #keys,body.touch-ui #minimap{display:none}
     <div class="setrow"><span>Sound</span><span class="seg" id="segSound"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></span></div>
     <div class="setrow"><span>Cable speed (km/h)</span><span class="seg" id="segSpeed"><button type="button" data-v="8.6">31</button><button type="button" data-v="9.4">34</button><button type="button" data-v="10.3">37</button></span></div>
     <p class="note">Smooth renders fewer pixels and trees for higher frame rates on laptops and phones. A quality change fully applies the next time a park loads.</p>
+    <div class="legal"><a href="https://wakeside.org/terms" target="_blank" rel="noopener">Terms</a><a href="https://wakeside.org/refunds" target="_blank" rel="noopener">Refunds</a><a href="https://wakeside.org/privacy" target="_blank" rel="noopener">Privacy</a></div>
   </div>
 </section>
 <section id="help" class="scr" hidden>
