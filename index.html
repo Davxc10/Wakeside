@@ -1777,7 +1777,7 @@ water.frustumCulled = false; scene.add(water);
 //  CABLE PATH
 // =====================================================================
 const CABLE_H = 9.0, ROPE_LEN = 20, ROPE_K = 2600, ROPE_C = 360, MASS = 80, G = 9.81, DT = 1/120;
-const MAX_CUT = 1.05, SPIN_MAX = 11.5, FLIP_MAX = 8.4, CORNER_R = 14, N_CARRIERS = 5;
+const MAX_CUT = 1.05, SPIN_MAX = 7.8, FLIP_MAX = 7.0, AIR_G = 0.8, SPIN_EASE = 4.0, FLIP_EASE = 4.6, CORNER_R = 14, N_CARRIERS = 5;
 const path = { px:[], pz:[], cum:[], L:0, straights:[], cx:0, cz:0 };
 function buildPath(corners, CR = CORNER_R){
   path.px = []; path.pz = []; path.cum = []; path.straights = [];
@@ -1984,7 +1984,7 @@ function makeObstacle(kind, o, d){
       grind(-4, END + 3.5, v, top, 0.45, 0.25, true); railMesh(ob, -4, END + 7.5, top, 0.08, v);
     }
     sideDecal(ob, 1.8 + 3.5, -W/2 - 0.01, 0.45, 3.2, 0.7); sideDecal(ob, 1.8 + 3.5, W/2 + 0.01, 0.45, 3.2, 0.7);
-    const c0 = END + 3.5 + 4;   // the cross tube, 4 m after the funbox
+    const c0 = END + 3.5 + 6.5;   // the cross tube, 6.5 m after the funbox
     addSurface(ob, c0, 2.4, 0, 1.4, kickFn(2.4, 0.78, 1.15));
     grind(c0 + 2.4, c0 + 15.4, 0, () => 0.78, 0.62, 0.52, false); tubeMesh(ob, c0 + 2.4, 13, 0.78);
     for (const sx of [-1, 1]) addSurface(ob, c0 + 2.4 + 5.3, 2.4, sx*1.75, 2.3, () => 0.5, false);
@@ -1997,9 +1997,9 @@ function makeObstacle(kind, o, d){
     addSurface(ob, 9.5, 6, 0, W, () => 1.45, true);
     const ct = () => 1.64; grind(9.7, 15.3, W/2 - 0.25, ct, 0.35, 0.2, true); railMesh(ob, 9.7, 5.6, ct, 0.07, W/2 - 0.25);
     sideDecal(ob, 12.5, -W/2 - 0.01, 0.75, 3.0, 0.75); sideDecal(ob, 12.5, W/2 + 0.01, 0.75, 3.0, 0.75);
-    addSurface(ob, 19, 3.6, 0, 3.0, kickFn(3.6, 1.2, 2.0));
-    addSurface(ob, 25.5, 6, 0, 2.8, () => 1.1, false); grind(25.7, 31.3, 0, () => 1.1, 0.7, 0.5, true);
-    sideDecal(ob, 28.5, -1.41, 0.55, 2.6, 0.6); sideDecal(ob, 28.5, 1.41, 0.55, 2.6, 0.6);
+    addSurface(ob, 21.5, 3.6, 0, 3.0, kickFn(3.6, 1.2, 2.0));
+    addSurface(ob, 29.5, 6, 0, 2.8, () => 1.1, false); grind(29.7, 35.3, 0, () => 1.1, 0.7, 0.5, true);
+    sideDecal(ob, 32.5, -1.41, 0.55, 2.6, 0.6); sideDecal(ob, 32.5, 1.41, 0.55, 2.6, 0.6);
   }
   else if (kind === 'proline3'){
     // ROLLER LINE: a big rounded funbox, then a long down-rail to pop onto off its back
@@ -2017,20 +2017,20 @@ function makeObstacle(kind, o, d){
     addSurface(ob, 19.2, 3.2, 0, W, u => h - (h - RAMP_BASE)*Math.pow(u/3.2, 0.8), false);
     const lt = () => h + 0.2, lv = W/2 - 0.22; grind(12.4, 19, lv, lt, 0.35, 0.2, true); railMesh(ob, 12.4, 6.6, lt, 0.07, lv);
     sideDecal(ob, 15.7, -W/2 - 0.01, 0.6, 3.2, 0.7); sideDecal(ob, 15.7, W/2 + 0.01, 0.6, 3.2, 0.7);
-    addSurface(ob, 26, 2.2, 0, 1.4, kickFn(2.2, 0.95, 1.15));
-    const kt = u => { const f = u - 28.2; return f < 4 ? 0.95 : f < 8 ? 0.95 - 0.45*(f - 4)/4 : f < 10 ? 0.5 : 0.5 + 0.3*(f - 10)/4; };
-    grind(28.2, 42.2, 0, kt, 0.45, 0.28, false); railMesh(ob, 28.2, 14, kt, 0.075, 0);
+    addSurface(ob, 28.5, 2.2, 0, 1.4, kickFn(2.2, 0.95, 1.15));
+    const kt = u => { const f = u - 30.7; return f < 4 ? 0.95 : f < 8 ? 0.95 - 0.45*(f - 4)/4 : f < 10 ? 0.5 : 0.5 + 0.3*(f - 10)/4; };
+    grind(30.7, 44.7, 0, kt, 0.45, 0.28, false); railMesh(ob, 30.7, 14, kt, 0.075, 0);
   }
   else if (kind === 'proline5'){
     // TWIN TUBE LINE: two parallel tubes to pick from (ollie across to switch tubes), then a big rainbow box
     for (const sx of [-1, 1]){ const v = sx*1.9; addSurface(ob, 0, 2.4, v, 1.4, kickFn(2.4, 0.8, 1.15)); grind(2.4, 16.4, v, () => 0.8, 0.62, 0.52, false); tubeMesh(ob, 2.4, 14, 0.8, 0.46, v); }
-    addSurface(ob, 18.5, 3.4, 0, 3.6, u => RAMP_BASE + (1.2 - RAMP_BASE)*Math.pow(u/3.4, 1.25), false);
-    const rb = u => 1.2 + 0.55*Math.sin(Math.PI*clamp((u - 21.9)/9, 0, 1));
-    addSurface(ob, 21.9, 9, 0, 3.6, rb, false);
-    addSurface(ob, 30.9, 3.4, 0, 3.6, u => 1.2 - (1.2 - RAMP_BASE)*Math.pow(u/3.4, 0.8), false);
-    const rt = u => rb(u) + 0.2; grind(22.1, 30.7, 1.55, rt, 0.35, 0.2, true); railMesh(ob, 22.1, 8.6, rt, 0.07, 1.55);
-    grind(22.1, 30.7, -1.55, rt, 0.35, 0.2, true); railMesh(ob, 22.1, 8.6, rt, 0.07, -1.55);
-    sideDecal(ob, 26.4, -1.81, 0.7, 3.4, 0.75); sideDecal(ob, 26.4, 1.81, 0.7, 3.4, 0.75);
+    addSurface(ob, 21.5, 3.4, 0, 3.6, u => RAMP_BASE + (1.2 - RAMP_BASE)*Math.pow(u/3.4, 1.25), false);
+    const rb = u => 1.2 + 0.55*Math.sin(Math.PI*clamp((u - 24.9)/9, 0, 1));
+    addSurface(ob, 24.9, 9, 0, 3.6, rb, false);
+    addSurface(ob, 33.9, 3.4, 0, 3.6, u => 1.2 - (1.2 - RAMP_BASE)*Math.pow(u/3.4, 0.8), false);
+    const rt = u => rb(u) + 0.2; grind(25.1, 33.7, 1.55, rt, 0.35, 0.2, true); railMesh(ob, 25.1, 8.6, rt, 0.07, 1.55);
+    grind(25.1, 33.7, -1.55, rt, 0.35, 0.2, true); railMesh(ob, 25.1, 8.6, rt, 0.07, -1.55);
+    sideDecal(ob, 29.4, -1.81, 0.7, 3.4, 0.75); sideDecal(ob, 29.4, 1.81, 0.7, 3.4, 0.75);
   }
   else if (kind === 'kickerbox'){
     // kicker onto a flat box, then pop up onto a taller block with a rail along its top edge
@@ -2329,7 +2329,7 @@ function loadMap(id){
         if (!ob) break;
         if (!onLine) side = -side;
         ob.s = s; ob.off = off; grp.add(ob.mesh); world.obstacles.push(ob);
-        u += ob.uMax + 17;   // a proper run-out between features so the line can breathe
+        u += ob.uMax + 20;   // a proper run-out between features so the line can breathe
       }
     });
   }
@@ -2829,21 +2829,22 @@ function physicsStep(dt){
   else if (rider.state === 'air'){
     const sp = Math.hypot(V.x, V.y, V.z);
     Fx -= 0.3*sp*V.x; Fy -= 0.3*sp*V.y; Fz -= 0.3*sp*V.z;
-    V.x += Fx/MASS*dt; V.y += (Fy/MASS - G)*dt; V.z += Fz/MASS*dt;
+    V.x += Fx/MASS*dt; V.y += (Fy/MASS - G*AIR_G)*dt; V.z += Fz/MASS*dt;   // a floatier air: more hang time to see the trick
     const prevY = P.y;
     P.x += V.x*dt; P.y += V.y*dt; P.z += V.z*dt;
+    if (air.k == null){ const g2 = G*AIR_G, h0 = Math.max(0, P.y - terrainH(P.x, P.z)), T = (Math.max(V.y, 0) + Math.sqrt(Math.max(V.y, 0)**2 + 2*g2*h0))/g2; air.k = clamp(0.75/Math.max(T, 0.2) + 0.35, 1, 1.6); }   // short pops throw a quicker spin, big airs stay slow and readable
     air.t += dt; air.maxH = Math.max(air.maxH, P.y);
     const velYaw = Math.atan2(-V.z, V.x);
     if (air.steerLock && inp.steer !== air.steerLock) air.steerLock = 0;
     const spinIn = air.steerLock ? 0 : inp.steer;
-    if (spinIn) rider.yawRate += (spinIn*SPIN_MAX - rider.yawRate)*damp(7, dt);
+    if (spinIn) rider.yawRate += (spinIn*SPIN_MAX*air.k*(1 - 0.12*rider.grabAmt) - rider.yawRate)*damp(SPIN_EASE*air.k, dt);   // winds up, a held grab slows it a touch
     else { const e = wrapHalf(velYaw - rider.yaw); if (Math.abs(e) < 1.0 && Math.abs(rider.yawRate) < 7) rider.yawRate += (e*6 - rider.yawRate)*damp(6, dt); else if (Math.abs(e) < 0.5) rider.yawRate += (e*6 - rider.yawRate)*damp(9, dt); }
     rider.yaw += rider.yawRate*dt; air.spin += rider.yawRate*dt;
     const invKey = inp.down ? 'tantrum' : inp.up ? 'frontflip' : inp.q ? 'backroll' : inp.e ? 'frontroll' : null;
     if (invKey && !air.invType && air.t > (air.nollie ? 0.3 : 0.05) && rider.raley < 0.2){ air.invType = invKey; rider.invAxis.copy(INV[invKey].axis); rider.invAngle = 0; rider.invRate = 0; }
     if (air.invType){
       const I = INV[air.invType];
-      if (invKey) rider.invRate += (I.sign*FLIP_MAX - rider.invRate)*damp(6, dt);
+      if (invKey) rider.invRate += (I.sign*FLIP_MAX*air.k - rider.invRate)*damp(FLIP_EASE*air.k, dt);
       else { const e = -wrapPi(rider.invAngle); if (Math.abs(e) < 1.2) rider.invRate += (e*5 - rider.invRate)*damp(6, dt); }
       rider.invAngle += rider.invRate*dt; air.inv += Math.abs(rider.invRate)*dt;
     }
@@ -2982,6 +2983,19 @@ function showTrick(name, ptsTxt, bail, parts, keepGrade){
   br.replaceChildren(); for (const [txt, cls] of parts || []) br.appendChild(el('span', cls || null, txt));
   nm.classList.remove('pop'); void nm.offsetWidth; nm.classList.add('pop');
   t.style.opacity = 1; trickTimer = bail ? 2.2 : 2.6;
+}
+// while airborne the side panel shows the trick as it builds: the name (with the grab you're holding now) and the rotation so far
+let liveKey = '';
+function liveAir(){
+  const a = air, inp = readInput(), turns = Math.abs(a.spin)/(2*Math.PI), flips = a.invType ? a.inv/(2*Math.PI) : 0;
+  const peek = Object.assign({}, a, { inv: a.invType ? 2*Math.PI*Math.max(1, Math.ceil(flips - 0.35)) : 0, grabOrder: inp.grabType && !a.grabOrder.includes(inp.grabType) ? [...a.grabOrder, inp.grabType] : a.grabOrder, src: 'live' });
+  let nm = trickName(peek).name;
+  if (!nm) nm = a.invType ? INV[a.invType].name : '';
+  if (!nm) return;
+  const deg = Math.round(Math.abs(a.spin)*180/Math.PI/10)*10, rot = `${deg}°` + (a.invType ? (flips >= 0.9 ? ' · flip ✓' : ' · flipping') : '') + (inp.grabType ? ` · ${GRAB_NAMES[inp.grabType]}` : '');
+  const key = nm + '|' + rot;
+  if (key !== liveKey){ liveKey = key; const t = $('trick'); t.classList.remove('bail'); $('trickName').textContent = nm; $('trickPts').textContent = rot; $('trickBreak').replaceChildren(); $('trickHype').textContent = ''; $('trickGrade').textContent = ''; t.style.opacity = 1; }
+  trickTimer = Math.max(trickTimer, 0.7);
 }
 let toastT = null;
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.hidden = false; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.hidden = true, 300); }, 2600); }
@@ -3432,7 +3446,7 @@ function updateCamera(dt){
     tl = _b.copy(P).addScaledVector(d, 6); tl.y = 1.2;
   } else {
     if (rider.state !== 'crashed'){ const sp = Math.hypot(rider.vel.x, rider.vel.z); if (sp > 2){ _c.set(rider.vel.x/sp, 0, rider.vel.z/sp); camDir.lerp(_c, damp(2.4, dt)).normalize(); } else { _c.set(pylon.x - P.x, 0, pylon.z - P.z).normalize(); camDir.lerp(_c, damp(2, dt)).normalize(); } }
-    if (camMode === 0){ tp = _a.copy(P).addScaledVector(camDir, -6.6); tp.y = ry*0.6 + 2.5; tl = _b.copy(P).addScaledVector(camDir, 6); tl.y = ry*0.7 + 0.9; }
+    if (camMode === 0){ const ab = rider.airBlend; _c.set(-camDir.z, 0, camDir.x); tp = _a.copy(P).addScaledVector(camDir, -6.6 + 1.5*ab).addScaledVector(_c, 1.3*ab); tp.y = ry*(0.6 + 0.2*ab) + 2.5 - 0.3*ab; tl = _b.copy(P).addScaledVector(camDir, 6 - 3.5*ab); tl.y = ry*(0.7 + 0.25*ab) + 0.9; }
     else if (camMode === 4){ tp = _a.copy(P).addScaledVector(camDir, -11); tp.y = ry*0.55 + 4.4; tl = _b.copy(P).addScaledVector(camDir, 7); tl.y = ry*0.7 + 0.5; }
     else if (camMode === 3){ tp = _a.copy(P).addScaledVector(camDir, 0.34); tp.y = P.y + 1.62; tl = _b.copy(P).addScaledVector(camDir, 14); tl.y = P.y + 0.9; }
     else if (camMode === 1){ _c.subVectors(pylon, P).setY(0).normalize(); tp = _a.copy(pylon).addScaledVector(_c, 3); tp.y = world.towH + 1.9; tl = _b.copy(P); tl.y = ry + 0.8; }
@@ -3511,6 +3525,7 @@ function updateHUD(dt){
     H$.lap.textContent = rider.lap; H$.xpTier.textContent = 'T' + passTier(); H$.xpNow.textContent = runXP.toLocaleString();
   }
   H$.loadfill.style.width = (rider.load*100).toFixed(0) + '%';
+  if (rider.state === 'air' && air && air.t > 0.15) liveAir();
   if (trickTimer > 0){ trickTimer -= dt; if (trickTimer <= 0.5) H$.trick.style.opacity = Math.max(0, trickTimer/0.5); }
   let ls = '';
   if (rider.state === 'dock') ls = rider.dockT < RED_T ? 'red' : 'green';
