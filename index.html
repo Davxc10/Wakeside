@@ -1777,7 +1777,7 @@ water.frustumCulled = false; scene.add(water);
 //  CABLE PATH
 // =====================================================================
 const CABLE_H = 9.0, ROPE_LEN = 20, ROPE_K = 2600, ROPE_C = 360, MASS = 80, G = 9.81, DT = 1/120;
-const MAX_CUT = 1.05, SPIN_MAX = 7.8, FLIP_MAX = 7.0, AIR_G = 0.8, SPIN_EASE = 4.0, FLIP_EASE = 4.6, CORNER_R = 14, N_CARRIERS = 5;
+const MAX_CUT = 1.05, SPIN_MAX = 11.5, FLIP_MAX = 8.4, TWIST_MAX = 11, CORNER_R = 14, N_CARRIERS = 5;
 const path = { px:[], pz:[], cum:[], L:0, straights:[], cx:0, cz:0 };
 function buildPath(corners, CR = CORNER_R){
   path.px = []; path.pz = []; path.cum = []; path.straights = [];
@@ -2829,24 +2829,33 @@ function physicsStep(dt){
   else if (rider.state === 'air'){
     const sp = Math.hypot(V.x, V.y, V.z);
     Fx -= 0.3*sp*V.x; Fy -= 0.3*sp*V.y; Fz -= 0.3*sp*V.z;
-    V.x += Fx/MASS*dt; V.y += (Fy/MASS - G*AIR_G)*dt; V.z += Fz/MASS*dt;   // a floatier air: more hang time to see the trick
+    V.x += Fx/MASS*dt; V.y += (Fy/MASS - G)*dt; V.z += Fz/MASS*dt;
     const prevY = P.y;
     P.x += V.x*dt; P.y += V.y*dt; P.z += V.z*dt;
-    if (air.k == null){ const g2 = G*AIR_G, h0 = Math.max(0, P.y - terrainH(P.x, P.z)), T = (Math.max(V.y, 0) + Math.sqrt(Math.max(V.y, 0)**2 + 2*g2*h0))/g2; air.k = clamp(0.75/Math.max(T, 0.2) + 0.35, 1, 1.6); }   // short pops throw a quicker spin, big airs stay slow and readable
     air.t += dt; air.maxH = Math.max(air.maxH, P.y);
     const velYaw = Math.atan2(-V.z, V.x);
     if (air.steerLock && inp.steer !== air.steerLock) air.steerLock = 0;
     const spinIn = air.steerLock ? 0 : inp.steer;
-    if (spinIn) rider.yawRate += (spinIn*SPIN_MAX*air.k*(1 - 0.12*rider.grabAmt) - rider.yawRate)*damp(SPIN_EASE*air.k, dt);   // winds up, a held grab slows it a touch
+    if (air.invType){
+      // TWISTING FLIP (KGB, Moby Dick, Mobe, Whirlybird...): the flip goes first, the twist happens once you're upside down,
+      // then the rider stops square to the line and opens up for the landing
+      const fp = air.inv/(2*Math.PI) - Math.floor(air.inv/(2*Math.PI)), inWin = fp > 0.2 && fp < 0.86;
+      if (spinIn && inWin){ rider.yawRate += (spinIn*TWIST_MAX - rider.yawRate)*damp(9, dt); air.twisting = true; }
+      else if (spinIn && fp <= 0.2) rider.yawRate *= Math.exp(-10*dt);   // the twist waits until the flip has come round
+      else { const d0 = rider.yaw - air.yawRef, n = Math.sign(d0)*Math.max(0, Math.ceil(Math.abs(d0)/Math.PI - 0.25)), tgt = air.yawRef + n*Math.PI;
+        rider.yawRate += (clamp((tgt - rider.yaw)*7, -TWIST_MAX, TWIST_MAX) - rider.yawRate)*damp(18, dt); }
+    }
+    else if (spinIn) rider.yawRate += (spinIn*SPIN_MAX - rider.yawRate)*damp(7, dt);
     else { const e = wrapHalf(velYaw - rider.yaw); if (Math.abs(e) < 1.0 && Math.abs(rider.yawRate) < 7) rider.yawRate += (e*6 - rider.yawRate)*damp(6, dt); else if (Math.abs(e) < 0.5) rider.yawRate += (e*6 - rider.yawRate)*damp(9, dt); }
     rider.yaw += rider.yawRate*dt; air.spin += rider.yawRate*dt;
     const invKey = inp.down ? 'tantrum' : inp.up ? 'frontflip' : inp.q ? 'backroll' : inp.e ? 'frontroll' : null;
-    if (invKey && !air.invType && air.t > (air.nollie ? 0.3 : 0.05) && rider.raley < 0.2){ air.invType = invKey; rider.invAxis.copy(INV[invKey].axis); rider.invAngle = 0; rider.invRate = 0; }
+    if (invKey && !air.invType && air.t > (air.nollie ? 0.3 : 0.05) && rider.raley < 0.2){ air.invType = invKey; rider.invAxis.copy(INV[invKey].axis); rider.invAngle = 0; rider.invRate = 0; rider.flipYaw = rider.yaw; rider.flipPitch = rider.pitch; air.yawRef = velYaw + Math.round(wrapPi(rider.yaw - velYaw)/Math.PI)*Math.PI; }
     if (air.invType){
       const I = INV[air.invType];
-      if (invKey) rider.invRate += (I.sign*FLIP_MAX*air.k - rider.invRate)*damp(FLIP_EASE*air.k, dt);
+      if (invKey) rider.invRate += (I.sign*FLIP_MAX - rider.invRate)*damp(6, dt);
       else { const e = -wrapPi(rider.invAngle); if (Math.abs(e) < 1.2) rider.invRate += (e*5 - rider.invRate)*damp(6, dt); }
       rider.invAngle += rider.invRate*dt; air.inv += Math.abs(rider.invRate)*dt;
+      const fq = Math.min(air.inv/(2*Math.PI), 1); rider.tuck = Math.sin(Math.PI*fq)*(air.inv < 2*Math.PI*1.02 || rider.invRate ? 1 : 0);
     }
     // stretch out while F is held; close to the water the board swings back under the feet by itself
     const gH = terrainH(P.x, P.z), landingSoon = V.y < 0 && (P.y - gH) < 0.35 - V.y*0.32;
@@ -3332,7 +3341,7 @@ for (const k of Object.keys(audio)){ const f = audio[k]; if (typeof f === 'funct
 // =====================================================================
 //  VISUALS
 // =====================================================================
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _inv = new THREE.Quaternion(), _a = new V3(), _b = new V3(), _c = new V3();
+const _wAx = new V3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _inv = new THREE.Quaternion(), _a = new V3(), _b = new V3(), _c = new V3();
 const poseP = { mode:'ride', crouch:0, rope:new V3(), tens:0, grab:0, grabType:'indy', raley:0, look:new V3(), t:0 };
 const GRAB_IDX = { indy:0, melon:1, method:2 }, GRAB_OF = ['indy','melon','method'];
 function placeHandle(R, q){
@@ -3363,7 +3372,7 @@ function updateRiderVisual(dt){
   const tweak = (rider.grabType === 'method' ? -0.55 : rider.grabType === 'melon' ? -0.25 : 0.2)*rider.grabAmt;
   _q.setFromAxisAngle(UP, rider.yaw);
   _q2.setFromAxisAngle(ZA, rider.pitch); _q.multiply(_q2);
-  if (Math.abs(rider.invAngle) > 1e-4){ _q2.setFromAxisAngle(rider.invAxis, rider.invAngle); _q.multiply(_q2); }
+  if (Math.abs(rider.invAngle) > 1e-4){ _wAx.copy(rider.invAxis).applyAxisAngle(ZA, rider.flipPitch || 0).applyAxisAngle(UP, rider.flipYaw ?? rider.yaw); _q2.setFromAxisAngle(_wAx, rider.invAngle); _q.premultiply(_q2); }
   if (rider.raley > 0.01){
     // body stretched flat toward the handle, chest down, board up behind; blends back to standing for the landing
     _rq.setFromAxisAngle(ZA, -travelSign*1.3); _rq2.setFromAxisAngle(UP, travelSign*Math.PI/2); _rq.multiply(_rq2);
@@ -3378,7 +3387,7 @@ function updateRiderVisual(dt){
   if (st === 'dock'){ _b.subVectors(pylon, P).normalize(); poseP.rope.copy(_b).applyQuaternion(_inv); } else poseP.rope.copy(rider.ropeDir).applyQuaternion(_inv);
   poseP.mode = st === 'crashed' ? 'crash' : 'ride';
   poseP.tens = st === 'dock' ? 0.15 : clamp(rider.tension/700, 0, 1);
-  poseP.crouch = st === 'dock' ? (rider.jumpQueued || readInput().pop ? 0.55 : 0.2) : clamp(0.28 + 0.35*rider.load + 0.12*rider.airBlend + 0.55*rider.grabAmt + rider.landComp + (st === 'grind' ? 0.1 : 0), 0, 1);
+  poseP.crouch = st === 'dock' ? (rider.jumpQueued || readInput().pop ? 0.55 : 0.2) : clamp(0.28 + 0.35*rider.load + 0.12*rider.airBlend + 0.55*rider.grabAmt + 0.3*(airborne && air && air.invType ? (rider.tuck || 0) : 0) + rider.landComp + (st === 'grind' ? 0.1 : 0), 0, 1);
   poseP.grab = rider.grabAmt; poseP.grabType = rider.grabType; poseP.raley = rider.raley; poseP.t = time;
   if (st === 'dock') poseP.look.copy(world.dock.d).applyQuaternion(_inv); else poseP.look.set(V.x, 0, V.z).applyQuaternion(_inv);
   R.pose(poseP);
@@ -3446,7 +3455,7 @@ function updateCamera(dt){
     tl = _b.copy(P).addScaledVector(d, 6); tl.y = 1.2;
   } else {
     if (rider.state !== 'crashed'){ const sp = Math.hypot(rider.vel.x, rider.vel.z); if (sp > 2){ _c.set(rider.vel.x/sp, 0, rider.vel.z/sp); camDir.lerp(_c, damp(2.4, dt)).normalize(); } else { _c.set(pylon.x - P.x, 0, pylon.z - P.z).normalize(); camDir.lerp(_c, damp(2, dt)).normalize(); } }
-    if (camMode === 0){ const ab = rider.airBlend; _c.set(-camDir.z, 0, camDir.x); tp = _a.copy(P).addScaledVector(camDir, -6.6 + 1.5*ab).addScaledVector(_c, 1.3*ab); tp.y = ry*(0.6 + 0.2*ab) + 2.5 - 0.3*ab; tl = _b.copy(P).addScaledVector(camDir, 6 - 3.5*ab); tl.y = ry*(0.7 + 0.25*ab) + 0.9; }
+    if (camMode === 0){ tp = _a.copy(P).addScaledVector(camDir, -6.6); tp.y = ry*0.6 + 2.5; tl = _b.copy(P).addScaledVector(camDir, 6); tl.y = ry*0.7 + 0.9; }
     else if (camMode === 4){ tp = _a.copy(P).addScaledVector(camDir, -11); tp.y = ry*0.55 + 4.4; tl = _b.copy(P).addScaledVector(camDir, 7); tl.y = ry*0.7 + 0.5; }
     else if (camMode === 3){ tp = _a.copy(P).addScaledVector(camDir, 0.34); tp.y = P.y + 1.62; tl = _b.copy(P).addScaledVector(camDir, 14); tl.y = P.y + 0.9; }
     else if (camMode === 1){ _c.subVectors(pylon, P).setY(0).normalize(); tp = _a.copy(pylon).addScaledVector(_c, 3); tp.y = world.towH + 1.9; tl = _b.copy(P); tl.y = ry + 0.8; }
