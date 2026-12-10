@@ -104,6 +104,17 @@ body.studio .navright{display:none}
 .homelinks{position:fixed;z-index:19;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:18px}
 .homelinks button{background:none;border:0;cursor:pointer;font-size:15px;color:rgba(255,255,255,.78);padding:6px 0}
 .homelinks button:hover{color:#fff}
+.bindhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 2px}
+.bindhead h3{font-size:30px;margin:0}
+.bindhead .btn{font-size:16px;padding:7px 14px}
+.bindlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 18px;margin-top:8px}
+.bindrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.bindrow span{flex:1;min-width:0;font-size:14px}
+.bindrow button{min-width:64px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:6px 10px;color:#fff;font:600 13px var(--mono);cursor:pointer}
+.bindrow button:hover{background:rgba(255,255,255,.14)}
+.bindrow button.wait{background:var(--lime);color:#1a2200;border-color:var(--lime);animation:bindpulse 1s infinite}
+.bindrow button.empty{color:rgba(255,255,255,.35)}
+@keyframes bindpulse{50%{opacity:.6}}
 .homelinks a{font-size:13px;color:rgba(255,255,255,.6);text-decoration:none;padding:7px 0}
 .homelinks a:hover{color:#fff}
 .legal{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px}
@@ -711,12 +722,15 @@ body.touch-ui #keys,body.touch-ui #minimap{display:none}
     <h2 class="disp">Settings</h2>
     <div class="setrow"><span>Graphics</span><span class="seg" id="segQuality"><button type="button" data-v="low">Smooth</button><button type="button" data-v="high">Sharp</button></span></div>
     <div class="setrow"><span>Effects (glow, colour grade)</span><span class="seg" id="segFx"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></span></div>
-    <div class="setrow"><span>Camera (hold C while riding)</span><span class="seg" id="segCam"><button type="button" data-v="third">3rd person</button><button type="button" data-v="far">Far</button><button type="button" data-v="first">1st person</button></span></div>
+    <div class="setrow"><span>Camera (hold <span data-bind="camkey">C</span> while riding)</span><span class="seg" id="segCam"><button type="button" data-v="third">3rd person</button><button type="button" data-v="far">Far</button><button type="button" data-v="first">1st person</button></span></div>
     <div class="setrow"><span>Time of day</span><span class="seg" id="segSession"><button type="button" data-v="day">Day</button><button type="button" data-v="sunset">Sunset</button><button type="button" data-v="night">Night</button></span></div>
     <div class="setrow"><span>Music</span><span class="seg" id="segMusic"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></span></div>
     <div class="setrow"><span>Sound</span><span class="seg" id="segSound"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></span></div>
     <div class="setrow"><span>Cable speed (km/h)</span><span class="seg" id="segSpeed"><button type="button" data-v="8.6">31</button><button type="button" data-v="9.4">34</button><button type="button" data-v="10.3">37</button></span></div>
     <p class="note">Smooth renders fewer pixels and trees for higher frame rates on laptops and phones. A quality change fully applies the next time a park loads.</p>
+    <div class="bindhead"><h3 class="disp">Controls</h3><button class="btn ghost" id="bindReset" type="button">Reset to default</button></div>
+    <p class="note" id="bindNote">Click a key, then press the new key for that action. Each action can have two keys. Esc cancels, Backspace clears the slot.</p>
+    <div class="bindlist" id="bindList"></div>
     <div class="legal"><a href="https://wakeside.org/terms" target="_blank" rel="noopener">Terms</a><a href="https://wakeside.org/refunds" target="_blank" rel="noopener">Refunds</a><a href="https://wakeside.org/privacy" target="_blank" rel="noopener">Privacy</a></div>
   </div>
 </section>
@@ -726,22 +740,22 @@ body.touch-ui #keys,body.touch-ui #minimap{display:none}
     <div class="row" style="margin:6px 0 12px"><button class="btn" id="tutStart" type="button">Play the tutorial</button></div>
     <p class="sub">The cable pulls you around the lake. Carve with A and D, then pop off kickers and the flat water, or ollie onto rails and boxes. Land with the board pointing where you are travelling. After a bail you restart where you fell, and the cable eases you back up to speed.</p>
     <div class="keys">
-      <div><span>Carve on water / spin in the air</span><kbd>A D or ← →</kbd></div>
-      <div><span>Ollie: tap small, hold bigger</span><kbd>Space</kbd></div>
+      <div><span>Carve on water / spin in the air</span><kbd data-bind="carve">A D or ← →</kbd></div>
+      <div><span>Ollie: tap small, hold bigger</span><kbd data-bind="pop">Space</kbd></div>
       <div><span>Phone: swipe left or right in the air to spin</span><kbd>Swipe</kbd></div>
-      <div><span>Nollie (pop off the nose)</span><kbd>W + Space</kbd></div>
-      <div><span>Tantrum (backflip)</span><kbd>S or ↓</kbd></div>
-      <div><span>Front flip</span><kbd>W or ↑</kbd></div>
-      <div><span>Backroll</span><kbd>Q</kbd></div>
-      <div><span>Frontroll</span><kbd>E</kbd></div>
-      <div><span>Raley: carve out, then hold while cutting back hard; the rope pops you</span><kbd>F</kbd></div>
-      <div><span>Spin: hold before you pop to spin straight off the lip</span><kbd>A / D</kbd></div>
-      <div><span>Grabs in one jump: 1 ×1.10 · 2 ×1.25 · 3 ×1.30</span><kbd>J K L</kbd></div>
-      <div><span>Indy grab</span><kbd>J or Shift</kbd></div>
-      <div><span>Melon grab</span><kbd>K</kbd></div>
-      <div><span>Method grab</span><kbd>L</kbd></div>
-      <div><span>Restart run (back to the dock)</span><kbd>R</kbd></div>
-      <div><span>Camera · Pause · Save clip</span><kbd>C · Esc · V</kbd></div>
+      <div><span>Nollie (pop off the nose)</span><kbd data-bind="nollie">W + Space</kbd></div>
+      <div><span>Tantrum (backflip)</span><kbd data-bind="down">S or ↓</kbd></div>
+      <div><span>Front flip</span><kbd data-bind="up">W or ↑</kbd></div>
+      <div><span>Backroll</span><kbd data-bind="backroll">Q</kbd></div>
+      <div><span>Frontroll</span><kbd data-bind="frontroll">E</kbd></div>
+      <div><span>Raley: carve out, then hold while cutting back hard; the rope pops you</span><kbd data-bind="raley">F</kbd></div>
+      <div><span>Spin: hold before you pop to spin straight off the lip</span><kbd data-bind="spinpre">A / D</kbd></div>
+      <div><span>Grabs in one jump: 1 ×1.10 · 2 ×1.25 · 3 ×1.30</span><kbd data-bind="grabs">J K L</kbd></div>
+      <div><span>Indy grab</span><kbd data-bind="indy">J or Shift</kbd></div>
+      <div><span>Melon grab</span><kbd data-bind="melon">K</kbd></div>
+      <div><span>Method grab</span><kbd data-bind="method">L</kbd></div>
+      <div><span>Restart run (back to the dock)</span><kbd data-bind="restart">R</kbd></div>
+      <div><span>Camera · Pause · Save clip (Esc always pauses)</span><kbd data-bind="misc">C · Esc · V</kbd></div>
     </div>
     <h3 class="disp" style="font-size:28px;margin:22px 0 8px">Named tricks</h3>
     <div class="keys">
@@ -926,7 +940,7 @@ const STANDALONE = true;   // the website build: guests keep their progress on t
 const acct = { mode:'none' };   // 'none' until the rider picks: 'account' (saved) or 'guest' (nothing saved)
 try { const st = JSON.parse(localStorage.getItem('wakeside-settings') || 'null'); if (st && !localStorage.getItem(SAVE_KEY)) Object.assign(save, st); } catch(e) {}
 function persist(){
-  if (acct.mode === 'guest' && !STANDALONE){ try { localStorage.setItem('wakeside-settings', JSON.stringify({ quality:save.quality, sound:save.sound, cableSpeed:save.cableSpeed, map:save.map })); } catch(e) {} return; }
+  if (acct.mode === 'guest' && !STANDALONE){ try { localStorage.setItem('wakeside-settings', JSON.stringify({ quality:save.quality, sound:save.sound, cableSpeed:save.cableSpeed, map:save.map, binds:save.binds || null })); } catch(e) {} return; }
   if (!persistT) persistT = setTimeout(flushSave, 700);
   if (acct.mode === 'account' && typeof queueCloud === 'function') queueCloud();
 }
@@ -2740,7 +2754,45 @@ function respawnAtBail(){
 const keys = {};
 const touch = { left:false, right:false, up:false, down:false, pop:false, indy:false, melon:false, method:false, roll:false, froll:false, raley:false };
 let swipeDir = 0, swipeT = 0, swipeX = null;
-const GAME_KEYS = ['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','KeyF','KeyJ','KeyK','KeyL'];
+// ---- key bindings: every action has two keys; the defaults are the original controls, and the player can change them in Settings
+const BIND_ACTIONS = [
+  ['left',     'Carve left / spin',          ['KeyA','ArrowLeft']],
+  ['right',    'Carve right / spin',         ['KeyD','ArrowRight']],
+  ['pop',      'Ollie (hold = higher)',      ['Space', null]],
+  ['up',       'Front flip / nollie',        ['KeyW','ArrowUp']],
+  ['down',     'Tantrum (backflip)',         ['KeyS','ArrowDown']],
+  ['backroll', 'Backroll',                   ['KeyQ', null]],
+  ['frontroll','Frontroll',                  ['KeyE', null]],
+  ['raley',    'Raley',                      ['KeyF', null]],
+  ['indy',     'Indy grab',                  ['KeyJ','ShiftLeft']],
+  ['melon',    'Melon grab',                 ['KeyK', null]],
+  ['method',   'Method grab',                ['KeyL', null]],
+  ['camera',   'Camera (hold)',              ['KeyC', null]],
+  ['restart',  'Restart run',                ['KeyR', null]],
+  ['clip',     'Save clip',                  ['KeyV', null]],
+  ['pause',    'Pause',                      ['KeyP', null]],
+  ['sound',    'Sound on / off',             ['KeyM', null]],
+];
+const BIND_DEFAULT = Object.fromEntries(BIND_ACTIONS.map(([id, , k]) => [id, k.slice()]));
+function loadBinds(){ const b = {}; for (const [id] of BIND_ACTIONS){ const v = save.binds && Array.isArray(save.binds[id]) ? save.binds[id] : BIND_DEFAULT[id]; b[id] = [v[0] || null, v[1] || null]; } return b; }
+let BINDS = loadBinds();
+const held = id => { const b = BINDS[id]; return !!((b[0] && keys[b[0]]) || (b[1] && keys[b[1]]) || (id === 'indy' && BINDS.indy.includes('ShiftLeft') && keys.ShiftRight)); };
+const isAct = (code, id) => BINDS[id].includes(code) || (id === 'indy' && code === 'ShiftRight' && BINDS.indy.includes('ShiftLeft'));
+let GAME_KEYS = [];
+function refreshBinds(){ GAME_KEYS = [...new Set(Object.values(BINDS).flat().filter(Boolean))]; renderKeyHints(); }
+const KEY_NAMES = { Space:'Space', ArrowLeft:'←', ArrowRight:'→', ArrowUp:'↑', ArrowDown:'↓', ShiftLeft:'Shift', ShiftRight:'R-Shift', ControlLeft:'Ctrl', ControlRight:'R-Ctrl', AltLeft:'Alt', AltRight:'R-Alt', MetaLeft:'Cmd', MetaRight:'R-Cmd', Enter:'Enter', Tab:'Tab', Backspace:'⌫', CapsLock:'Caps', Escape:'Esc', Comma:',', Period:'.', Slash:'/', Semicolon:';', Quote:"'", BracketLeft:'[', BracketRight:']', Backslash:'\\', Minus:'-', Equal:'=', Backquote:'`' };
+function keyName(code){ if (!code) return '—'; if (KEY_NAMES[code]) return KEY_NAMES[code]; if (/^Key[A-Z]$/.test(code)) return code.slice(3); if (/^Digit\d$/.test(code)) return code.slice(5); if (/^Numpad/.test(code)) return 'Num ' + code.slice(6); return code; }
+const kb = id => keyName(BINDS[id][0] || BINDS[id][1]);
+const kb2 = id => BINDS[id].filter(Boolean).map(keyName).join(' or ') || '—';
+function renderKeyHints(){
+  const K = t => `<kbd>${t.replace(/</g,'&lt;')}</kbd>`, hud = $('keys');
+  if (hud) hud.innerHTML = `<div>${K(kb('left'))}${K(kb('right'))} carve · spin &nbsp; ${K(kb('pop'))} ollie (hold = higher) &nbsp; ${K(kb('up'))}+${K(kb('pop'))} nollie</div>`
+    + `<div>${K(kb('down'))} tantrum ${K(kb('up'))} front flip ${K(kb('backroll'))} backroll ${K(kb('frontroll'))} frontroll ${K(kb('raley'))} raley</div>`
+    + `<div>${K(kb('indy'))} indy ${K(kb('melon'))} melon ${K(kb('method'))} method &nbsp; ${K(kb('camera'))} hold for camera ${K(kb('restart'))} restart ${K(kb('clip'))} clip</div>`;
+  const map = { carve: `${kb2('left')} / ${kb2('right')}`, pop: kb2('pop'), nollie: `${kb('up')} + ${kb('pop')}`, down: kb2('down'), up: kb2('up'), backroll: kb2('backroll'), frontroll: kb2('frontroll'), raley: kb2('raley'), spinpre: `${kb('left')} / ${kb('right')}`, grabs: `${kb('indy')} ${kb('melon')} ${kb('method')}`, indy: kb2('indy'), melon: kb2('melon'), method: kb2('method'), restart: kb2('restart'), misc: `${kb('camera')} · ${kb('pause')} · ${kb('clip')}`, camkey: kb('camera') };
+  document.querySelectorAll('[data-bind]').forEach(n => { if (map[n.dataset.bind]) n.textContent = map[n.dataset.bind]; });
+}
+refreshBinds();
 addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return;
   if ((app.mode === 'game' || app.mode === 'replay') && GAME_KEYS.includes(e.code)) e.preventDefault();
@@ -2749,15 +2801,15 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && !$('dialog').hidden){ closeDialog(); return; }
   if (app.mode === 'replay'){ replayKey(e); return; }
   if (app.mode !== 'game') return;
-  if (e.code === 'Escape' || e.code === 'KeyP') { togglePause(); return; }
+  if (e.code === 'Escape' || isAct(e.code, 'pause')) { togglePause(); return; }
   if (app.paused) return;
-  if (e.code === 'KeyC'){ $('camPanel').hidden = false; setCamMode(save.cam || 'third'); }
+  if (isAct(e.code, 'camera')){ $('camPanel').hidden = false; setCamMode(save.cam || 'third'); }
   if (!$('camPanel').hidden && /^Digit[123]$/.test(e.code)) setCamMode(['third','far','first'][+e.code.slice(-1) - 1]);
-  if (e.code === 'KeyR') restartRun();
-  if (e.code === 'KeyV') saveClip();
-  if (e.code === 'KeyM') { save.sound = !save.sound; audio.setOn(save.sound); persist(); }
+  if (isAct(e.code, 'restart')) restartRun();
+  if (isAct(e.code, 'clip')) saveClip();
+  if (isAct(e.code, 'sound')) { save.sound = !save.sound; audio.setOn(save.sound); persist(); }
 });
-addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyC') $('camPanel').hidden = true; });
+addEventListener('keyup', e => { keys[e.code] = false; if (isAct(e.code, 'camera')) $('camPanel').hidden = true; });
 // swipe across the screen in the air to spin (phones)
 renderer.domElement.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && app.mode === 'game') swipeX = e.clientX; });
 renderer.domElement.addEventListener('pointermove', e => { if (swipeX === null) return; const dx = e.clientX - swipeX; if (Math.abs(dx) > 40){ swipeDir = dx < 0 ? 1 : -1; swipeT = 0.5; swipeX = e.clientX; } });
@@ -2771,11 +2823,11 @@ document.querySelectorAll('#touch button').forEach(b => {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
 });
 function readInput(){
-  const left = keys.ArrowLeft || keys.KeyA || touch.left, right = keys.ArrowRight || keys.KeyD || touch.right;
-  const up = keys.ArrowUp || keys.KeyW || touch.up, down = keys.ArrowDown || keys.KeyS || touch.down;
-  const grabType = (keys.KeyJ || keys.ShiftLeft || keys.ShiftRight || touch.indy) ? 'indy' : (keys.KeyK || touch.melon) ? 'melon' : (keys.KeyL || touch.method) ? 'method' : null;
+  const left = held('left') || touch.left, right = held('right') || touch.right;
+  const up = held('up') || touch.up, down = held('down') || touch.down;
+  const grabType = (held('indy') || touch.indy) ? 'indy' : (held('melon') || touch.melon) ? 'melon' : (held('method') || touch.method) ? 'method' : null;
   const sw = swipeT > 0 ? swipeDir : 0;
-  return { steer:(left || sw > 0 ?1:0)-(right || sw < 0 ?1:0), up:!!up, down:!!down, q:!!(keys.KeyQ || touch.roll), e:!!(keys.KeyE || touch.froll), f:!!(keys.KeyF || touch.raley), pop:!!(keys.Space || touch.pop), grabType };
+  return { steer:(left || sw > 0 ?1:0)-(right || sw < 0 ?1:0), up:!!up, down:!!down, q:!!(held('backroll') || touch.roll), e:!!(held('frontroll') || touch.froll), f:!!(held('raley') || touch.raley), pop:!!(held('pop') || touch.pop), grabType };
 }
 
 // =====================================================================
@@ -4796,7 +4848,38 @@ $('ownSearch').addEventListener('input', () => renderOwnerPlayers());
 $('ownRefresh').addEventListener('click', () => renderOwner());
 
 // ---- settings
-function renderSettings(){ const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(val)))); seg('segQuality', save.quality); seg('segSound', save.sound ? 'on' : 'off'); seg('segSpeed', save.cableSpeed); seg('segFx', save.fx !== false ? 'on' : 'off'); seg('segCam', save.cam || 'third'); seg('segSession', save.session); seg('segMusic', save.music ? 'on' : 'off'); }
+let bindWait = null;   // [action, slot] while waiting for a key
+function renderBinds(){
+  const L = $('bindList'); if (!L) return; L.replaceChildren();
+  for (const [id, label] of BIND_ACTIONS){
+    const r = el('div', 'bindrow'); r.appendChild(el('span', null, label));
+    for (const slot of [0, 1]){
+      const code = BINDS[id][slot], w = bindWait && bindWait[0] === id && bindWait[1] === slot;
+      const b = el('button', w ? 'wait' : code ? '' : 'empty', w ? 'Press…' : keyName(code)); b.type = 'button';
+      b.setAttribute('aria-label', `${label}, key ${slot + 1}: ${code ? keyName(code) : 'none'}. Click to change.`);
+      b.addEventListener('click', ev => { ev.stopPropagation(); bindWait = w ? null : [id, slot]; renderBinds(); });
+      r.appendChild(b);
+    }
+    L.appendChild(r);
+  }
+}
+function setBind(id, slot, code){
+  let moved = null;
+  if (code){ for (const [other] of BIND_ACTIONS){ for (const k of [0, 1]){ if ((other !== id || k !== slot) && BINDS[other][k] === code){ BINDS[other][k] = null; if (other !== id) moved = other; } } } }
+  BINDS[id][slot] = code; save.binds = JSON.parse(JSON.stringify(BINDS)); persist(); refreshBinds();
+  if (moved) toast(`${keyName(code)} was moved from “${BIND_ACTIONS.find(a => a[0] === moved)[1]}”.`);
+}
+addEventListener('keydown', e => {
+  if (!bindWait) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const [id, slot] = bindWait; bindWait = null;
+  if (e.code === 'Escape'){ renderBinds(); return; }
+  setBind(id, slot, (e.code === 'Backspace' || e.code === 'Delete') ? null : e.code); renderBinds();
+}, true);
+addEventListener('click', () => { if (bindWait){ bindWait = null; renderBinds(); } });
+$('bindReset').addEventListener('click', () => { BINDS = JSON.parse(JSON.stringify(BIND_DEFAULT)); save.binds = null; persist(); refreshBinds(); renderBinds(); toast('Controls reset to the default keys.'); });
+function renderSettings(){
+  renderBinds(); const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(val)))); seg('segQuality', save.quality); seg('segSound', save.sound ? 'on' : 'off'); seg('segSpeed', save.cableSpeed); seg('segFx', save.fx !== false ? 'on' : 'off'); seg('segCam', save.cam || 'third'); seg('segSession', save.session); seg('segMusic', save.music ? 'on' : 'off'); }
 $('segQuality').addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; save.quality = v; persist(); applyQuality(); setShadowQuality(); renderSettings(); });
 $('segSound').addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; save.sound = v === 'on'; audio.init(); audio.setOn(save.sound); audio.music(save.music && save.sound); persist(); renderSettings(); });
 $('segFx').addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; save.fx = v === 'on'; persist(); renderSettings(); });
