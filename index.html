@@ -2935,7 +2935,7 @@ function physicsStep(dt){
     if (air.invType){
       const I = INV[air.invType];
       if (invKey) rider.invRate += (I.sign*FLIP_MAX - rider.invRate)*damp(6, dt);
-      else { const e = -wrapPi(rider.invAngle); if (Math.abs(e) < 1.2) rider.invRate += (e*5 - rider.invRate)*damp(6, dt); }
+      else { const e = -wrapPi(rider.invAngle), low = V.y < 0 && (P.y - terrainH(P.x, P.z)) < 1.2; if (Math.abs(e) < (low ? 1.6 : 1.2)) rider.invRate += (e*(low ? 7 : 5) - rider.invRate)*damp(low ? 9 : 6, dt); }
       rider.invAngle += rider.invRate*dt; air.inv += Math.abs(rider.invRate)*dt;
       const fq = Math.min(air.inv/(2*Math.PI), 1); rider.tuck = Math.sin(Math.PI*fq)*(air.inv < 2*Math.PI*1.02 || rider.invRate ? 1 : 0);
     }
@@ -2990,14 +2990,14 @@ function land(H){
   if (Math.abs(axisErr) > 0.85 && Math.hypot(V.x, V.z) > 2) return crash('Caught an edge on landing');
   if (impact > 13.5) return crash('Landing was too hard');
   P.y = H; V.y = 0;
-  rider.state = 'ground'; rider.yawRate = 0; rider.invRate = 0;
+  rider.state = 'ground'; rider.yawRate = 0; rider.invRate = 0; rider.invAngle = wrapPi(rider.invAngle);   // a finished flip is upright: never unwind it on the water
   const loss = 0.92 - 0.14*Math.abs(axisErr)/0.85 - Math.min(impact,10)*0.005;
   V.x *= loss; V.z *= loss;
-  rider.landComp = Math.min(0.5, 0.12 + impact*0.04);
-  splash(P, Math.min(1.4, 0.3 + impact*0.12)); audio.splash(Math.min(1, impact/8)); shake = Math.min(0.12, impact*0.012);
+  rider.landAbs = Math.min(0.62, 0.16 + impact*0.05);   // how deep the knees soak up the landing
+  splash(P, Math.min(1.4, 0.3 + impact*0.12)); audio.splash(Math.min(1, impact/8));
   const ae = Math.abs(axisErr), ie = Math.abs(invErr);
   // the board settles straight down the line: no swinging after touchdown
-  rider.yaw += axisErr; rider.edge = 0; rider.roll *= 0.2; rider.landT = time;
+  rider.yaw += axisErr; rider.yawVisOff = (rider.yawVisOff || 0) - axisErr; rider.edge = 0; rider.landT = time;   // the line is fixed at once, the board turns onto it smoothly
   if (ae >= 0.28){ const pct = Math.round(Math.min(0.5, (ae - 0.18)*0.8)*100); landGrade = { cls:'sketchy', mult: 1 - pct/100, txt:`Sideways −${pct}%` }; }
   else if (impact > 10.5) landGrade = { cls:'sketchy', mult:0.9, txt:'Heavy landing −10%' };
   else if (ae < 0.12 && ie < 0.2 && impact < 7.5) landGrade = { cls:'perfect', mult:1.1, txt:'Perfect +10%' };
@@ -3427,7 +3427,9 @@ function updateRiderVisual(dt){
   rider.airBlend += ((airborne ? 1 : 0) - rider.airBlend)*damp(airborne ? 10 : 18, dt);
   const g = airborne ? readInput().grabType : null;
   rider.grabAmt += ((g ? 1 : 0) - rider.grabAmt)*damp(10, dt);
-  rider.landComp *= Math.exp(-5*dt);
+  { const lt = time - (rider.landT ?? -9), A = (st === 'ground' && lt < 2.2) ? (rider.landAbs || 0) : 0;
+    rider.landComp = A*(lt < 0.1 ? Math.sin(lt/0.1*Math.PI/2) : Math.exp(-(lt - 0.1)*2.4));
+    rider.yawVisOff = (rider.yawVisOff || 0)*Math.exp(-8*dt); }
   const fx = Math.sin(rider.yaw), fz = Math.cos(rider.yaw);
   let rollT = 0;
   if (st === 'ground'){ const lat = (rider.ropeDir.x*fx + rider.ropeDir.z*fz)*rider.tension; rollT = clamp(-lat/650, -0.62, 0.62)*smoothstep(0, 0.8, time - (rider.landT ?? -9)); }
@@ -3436,11 +3438,12 @@ function updateRiderVisual(dt){
   let pitchT = 0;
   if (st === 'ground'){ const bx = Math.cos(rider.yaw), bz = -Math.sin(rider.yaw); pitchT = Math.atan2(terrainH(P.x + bx*0.5, P.z + bz*0.5) - terrainH(P.x - bx*0.5, P.z - bz*0.5), 1.0); }
   else if (st === 'grind' && rider.grindOb){ const railYaw = Math.atan2(-rider.grindOb.d.z, rider.grindOb.d.x); pitchT = Math.atan(rider.grindSlope || 0)*Math.cos(rider.yaw - railYaw); }
-  else if (airborne) pitchT = rider.pitch*0.98;
-  rider.pitch += (pitchT - rider.pitch)*damp(airborne ? 2 : 12, dt);
+  let nearLand = false;
+  if (airborne){ const dy = P.y - terrainH(P.x, P.z), ttg = V.y < 0 ? dy/Math.max(0.5, -V.y) : 9; nearLand = ttg < 0.5; pitchT = V.y < -0.5 || nearLand ? 0 : rider.pitch*0.985; }
+  rider.pitch += (pitchT - rider.pitch)*damp(airborne ? (nearLand ? 9 : 2.5) : (time - (rider.landT ?? -9) < 0.6 ? 6 : 12), dt);
   const bx = Math.cos(rider.yaw), bz = -Math.sin(rider.yaw), travelSign = (bx*V.x + bz*V.z) >= 0 ? 1 : -1;
   const tweak = (rider.grabType === 'method' ? -0.55 : rider.grabType === 'melon' ? -0.25 : 0.2)*rider.grabAmt;
-  _q.setFromAxisAngle(UP, rider.yaw);
+  _q.setFromAxisAngle(UP, rider.yaw + (rider.yawVisOff || 0));
   _q2.setFromAxisAngle(ZA, rider.pitch); _q.multiply(_q2);
   if (Math.abs(rider.invAngle) > 1e-4){ _wAx.copy(rider.invAxis).applyAxisAngle(ZA, rider.flipPitch || 0).applyAxisAngle(UP, rider.flipYaw ?? rider.yaw); _q2.setFromAxisAngle(_wAx, rider.invAngle); _q.premultiply(_q2); }
   if (rider.raley > 0.01){
@@ -3658,12 +3661,15 @@ const RP_CAMS = [
 ];
 const replay = { data:null, t:0, playing:true, speed:1, cam: Math.max(0, RP_CAMS.findIndex(c => c.id === save.rpCam)), slow: save.clipSlow !== false, dir:new V3(1,0,0), camPos:new V3(), camLook:new V3(), camInit:true, cineSeg:-1, exp:null, clip:{ fmt:'wide', ov:'hud', len:'all', q:'1080' } };
 const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s/60) + ':' + String(s % 60).padStart(2, '0'); };
-const rpDur = () => replay.data ? (replay.data.frames.length - 1)/REC_HZ : 0;
+function buildTimeline(r){ const fr = r.frames, tc = new Float64Array(fr.length); for (let i=1;i<fr.length;i++){ const d = fr[i][25] - fr[i-1][25]; tc[i] = tc[i-1] + (d > 0.002 && d < 0.2 ? d : 1/REC_HZ); } return tc; }
+const rpDur = () => replay.tc ? replay.tc[replay.tc.length - 1] : 0;
+function rpIdx(t){ const tc = replay.tc; let lo = 0, hi = tc.length - 2; if (t <= 0) return 0; while (lo < hi){ const m = (lo + hi + 1) >> 1; if (tc[m] <= t) lo = m; else hi = m - 1; } return lo; }
+const rpFrameAt = t => replay.data.frames[Math.min(replay.data.frames.length - 1, rpIdx(t))];
 function startReplay(r, opts){
   fadeTo(() => {
     if (world.id !== r.map) loadMap(r.map);
     applyLighting(sessionLight(MAPS[r.map].light, r.session || 'day')); setGrade(r.map, r.session || 'day');
-    replay.data = r; replay.t = 0; replay.playing = true; replay.speed = 1; replay.slowAmt = 0; replay.camInit = true; replay.cineSeg = -1;
+    replay.data = r; replay.tc = buildTimeline(r); replay.t = 0; replay.playing = true; replay.speed = 1; replay.slowAmt = 0; replay.camInit = true; replay.cineSeg = -1;
     $('rpSpeed').firstChild.textContent = '1×'; $('rpDur').textContent = fmtT(rpDur()); $('rpMap').textContent = MAPS[r.map] ? MAPS[r.map].name : '';
     setRpPlay(true); closeRpPanels(); document.body.classList.remove('rpclean'); $('rpShow').hidden = true; updateRpCamUI();
     camera.clearViewOffset();
@@ -3682,14 +3688,13 @@ function rpRate(f){ const up = f[24] > 0.45 && f[7] < 0.5, slow = replay.slow ||
 function updateReplay(dt){
   const fr = replay.data.frames, n = fr.length, dur = rpDur();
   if (replay.playing){
-    const fi0 = Math.min(n - 1, Math.floor(replay.t*REC_HZ));
-    replay.slowAmt = (replay.slowAmt || 0) + ((rpRate(fr[fi0]) < 1 ? 1 : 0) - (replay.slowAmt || 0))*Math.min(1, dt*6);
+    replay.slowAmt = (replay.slowAmt || 0) + ((rpRate(rpFrameAt(replay.t)) < 1 ? 1 : 0) - (replay.slowAmt || 0))*Math.min(1, dt*6);
     replay.t += dt*(replay.exp ? 1 : replay.speed)*(1 - 0.6*replay.slowAmt);
   }
   const end = replay.exp ? replay.exp.end : dur;
   if (replay.t > end){ if (replay.exp){ replay.t = end; finishRender(); } else replay.t = 0; }
   $('rpSeek').value = Math.round(replay.t/dur*1000); $('rpCur').textContent = fmtT(replay.t);
-  const fi = replay.t*REC_HZ, i = Math.min(n-2, Math.floor(fi)), k = fi - i, A = fr[i], B = fr[i+1], L = j => A[j] + (B[j]-A[j])*k, R = gameRider;
+  const i = Math.min(n-2, rpIdx(replay.t)), k = clamp((replay.t - replay.tc[i])/Math.max(1e-4, replay.tc[i+1] - replay.tc[i]), 0, 1), A = fr[i], B = fr[i+1], L = j => A[j] + (B[j]-A[j])*k, R = gameRider;
   R.root.position.set(L(0), L(1), L(2));
   _rq.set(A[3],A[4],A[5],A[6]); _rq2.set(B[3],B[4],B[5],B[6]); _rq.slerp(_rq2, k); R.root.quaternion.copy(_rq);
   rpPose.mode = A[7] > 0.5 ? 'crash' : 'ride'; rpPose.crouch = L(8); rpPose.rope.set(L(9),L(10),L(11)); rpPose.tens = L(12); rpPose.grab = L(13); rpPose.grabType = GRAB_OF[A[14]|0] || 'indy'; rpPose.look.set(L(15),L(16),L(17)); rpPose.raley = L(23); rpPose.t = L(25);
@@ -3781,12 +3786,12 @@ function clipRange(len){
   if (len === 'hereEnd') return [t, dur];
   if (len === 'best' && ev.length){
     const b = ev.reduce((m, e) => e.pts > m.pts ? e : m, ev[0]), t0 = fr[0][25];
-    const at = clamp(b.t - t0, 0, dur); return [Math.max(0, at - 5), Math.min(dur, at + 2.5)];
+    let bi = fr.findIndex(f => f[25] >= b.t); if (bi < 0) bi = fr.length - 1; const at = clamp(replay.tc[bi], 0, dur); return [Math.max(0, at - 5), Math.min(dur, at + 2.5)];
   }
   return [0, dur];
 }
 // real length of the video, counting the slow-mo stretches
-function clipSecs(a, b){ const fr = replay.data.frames; let s = 0; for (let i = Math.floor(a*REC_HZ); i < Math.min(fr.length - 1, Math.floor(b*REC_HZ)); i++) s += 1/REC_HZ/rpRate(fr[i]); return s; }
+function clipSecs(a, b){ const fr = replay.data.frames, tc = replay.tc; let s = 0; for (let i = rpIdx(a); i < fr.length - 1 && tc[i] < b; i++) s += (tc[i+1] - tc[i])/rpRate(fr[i]); return s; }
 function renderClipPanel(){
   const C = replay.clip, ev = replay.data.events || [];
   const seg = (id, key) => document.querySelectorAll(`#${id} button`).forEach(b => { b.setAttribute('aria-pressed', String(C[key] === b.dataset.v)); b.onclick = () => { C[key] = b.dataset.v; renderClipPanel(); }; });
@@ -3799,14 +3804,56 @@ function renderClipPanel(){
   const Q = $('rpQual'); Q.replaceChildren();
   for (const v of ['1080', '720']){ const q = CLIP_Q[v], b = el('button', null, `${q.lbl} · ~${Math.max(1, Math.round(q.mbps*secs/8))} MB`); b.type = 'button'; b.setAttribute('aria-pressed', String(C.q === v)); b.onclick = () => { C.q = v; renderClipPanel(); }; Q.appendChild(b); }
   const q = CLIP_Q[C.q];
-  $('rpSum').textContent = `${q.lbl} · ${C.fmt === 'tall' ? '9:16 vertical' : '16:9 wide'} · ${fmtT(secs)} · ~${Math.max(1, Math.round(q.mbps*secs/8))} MB · ${RP_CAMS[replay.cam].name} camera${C.ov === 'hud' ? ' · tricks and score shown' : ''}. Saved to this device.`;
+  $('rpSum').textContent = `${q.lbl}${typeof VideoEncoder !== 'undefined' ? ' 60 fps' : ''} · ${C.fmt === 'tall' ? '9:16 vertical' : '16:9 wide'} · ${fmtT(secs)} · ~${Math.max(1, Math.round(q.mbps*secs/8))} MB · ${RP_CAMS[replay.cam].name} camera${C.ov === 'hud' ? ' · tricks and score shown' : ''}. Saved to this device.`;
   const ok = canRecord(); $('rpRender').disabled = !ok || !!replay.exp;
   if (!ok) $('rpSum').textContent = 'This browser can’t record video. Use a photo instead, or try Safari 15+, Chrome or Edge.';
 }
 const clipMime = () => typeof MediaRecorder === 'undefined' ? null : ['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch(e){ return false; } });
-const canRecord = () => !!clipMime() && !!document.createElement('canvas').captureStream;
-function startRender(){
+const canRecord = () => typeof VideoEncoder !== 'undefined' || (!!clipMime() && !!document.createElement('canvas').captureStream);
+// ---- offline renderer: every video frame is drawn at an exact 1/60 s step and encoded straight to MP4,
+// so the video is perfectly smooth even when the device can't render in real time (no dropped or uneven frames)
+const MUXER_URL = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs', CLIP_FPS = 60;
+let muxerMod = null;
+async function pickAvc(w, h, br){
+  for (const c of ['avc1.640033','avc1.640028','avc1.4d0033','avc1.4d0028','avc1.42e033','avc1.42e028','avc1.42e01f']){
+    try { const r = await VideoEncoder.isConfigSupported({ codec:c, width:w, height:h, bitrate:br, framerate:CLIP_FPS }); if (r && r.supported) return c; } catch(e) {}
+  }
+  return null;
+}
+function clipSize(C){ const q = CLIP_Q[C.q]; return C.fmt === 'tall' ? (q.h === 1080 ? [1080, 1920] : [720, 1280]) : (q.h === 1080 ? [1920, 1080] : [1280, 720]); }
+function setRenderScale(W, H, tall){
+  // render sharp enough for the chosen video size (restored when the render ends)
+  const needH = tall ? H : H, pr = clamp(needH/innerHeight, renderer.getPixelRatio(), 2);
+  renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); if (composer){ composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight); }
+}
+async function startRenderOffline(){
+  const C = replay.clip, q = CLIP_Q[C.q], [W, H] = clipSize(C), [a, z] = clipRange(C.len), br = Math.round(q.mbps*1.2e6);
+  $('rpRender').disabled = true; $('replayTag').lastChild.textContent = 'Preparing…';
+  let codec = null;
+  try { if (!muxerMod) muxerMod = await import(MUXER_URL); codec = await pickAvc(W, H, br); } catch(e){ codec = null; }
+  if (!codec || !muxerMod){ $('replayTag').lastChild.textContent = 'Replay'; return false; }
+  const M = muxerMod, muxer = new M.Muxer({ target: new M.ArrayBufferTarget(), video: { codec:'avc', width:W, height:H, frameRate:CLIP_FPS }, fastStart:'in-memory' });
+  const E = { offline:true, fps:CLIP_FPS, frameI:0, muxer, start:a, end:z, ov:C.ov, cancelled:false, stopping:false, advanced:false };
+  E.enc = new VideoEncoder({ output: (chunk, meta) => { try { muxer.addVideoChunk(chunk, meta); } catch(e){ E.err = e; } }, error: e => { E.err = e; } });
+  E.enc.configure({ codec, width:W, height:H, bitrate:br, framerate:CLIP_FPS, latencyMode:'quality' });
+  E.cv = document.createElement('canvas'); E.cv.width = W; E.cv.height = H; E.ctx = E.cv.getContext('2d');
+  setRenderScale(W, H, C.fmt === 'tall');
+  replay.exp = E; replay.t = a; replay.camInit = true; replay.cineSeg = -1; replay.slowAmt = 0; setRpPlay(true);
+  $('rpProg').hidden = false; $('rpProg').firstChild.style.width = '0%'; $('replayTag').lastChild.textContent = 'Rendering video…';
+  return true;
+}
+async function finishOffline(E){
+  try {
+    await E.enc.flush(); E.enc.close(); E.muxer.finalize();
+    if (E.cancelled) return;
+    const blob = new Blob([E.muxer.target.buffer], { type:'video/mp4' });
+    showReady(`wakeside-${(MAPS[replay.data.map] ? MAPS[replay.data.map].name : 'clip').replace(/\s+/g, '-').toLowerCase()}-${Date.now()}.mp4`, blob, 'video');
+  } catch(e){ if (!E.cancelled) toast('The video could not be finished on this device.'); }
+}
+async function startRender(){
   if (replay.exp || !canRecord()) return;
+  if (typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined'){ if (await startRenderOffline()) return; }
+  if (!clipMime()){ toast('This browser can’t record video here. Try a photo instead.'); renderClipPanel(); return; }
   const C = replay.clip, q = CLIP_Q[C.q], tall = C.fmt === 'tall', [a, z] = clipRange(C.len);
   const H = q.h, W = Math.round(tall ? H*9/16 : H*16/9), w = tall ? W : W, h = tall ? Math.round(W*16/9) : H;
   const cv = document.createElement('canvas'); cv.width = tall ? Math.round(H*9/16) : Math.round(H*16/9); cv.height = tall ? Math.round(H*16/9 > 1920 ? 1920 : H*16/9) : H;
@@ -3826,8 +3873,12 @@ function startRender(){
   $('rpProg').hidden = false; $('rpProg').firstChild.style.width = '0%'; $('rpRender').disabled = true; $('replayTag').lastChild.textContent = 'Recording…';
   mr.start(250);
 }
-function finishRender(){ const E = replay.exp; if (!E || E.stopping) return; E.stopping = true; setRpPlay(false); try { E.mr.stop(); } catch(e){ replay.exp = null; } }
-function cancelRender(){ const E = replay.exp; if (!E) return; E.cancelled = true; E.stopping = true; try { E.mr.stop(); } catch(e){} replay.exp = null; $('rpProg').hidden = true; $('replayTag').lastChild.textContent = 'Replay'; }
+function finishRender(){
+  const E = replay.exp; if (!E || E.stopping) return; E.stopping = true; setRpPlay(false);
+  if (E.offline){ replay.exp = null; $('rpProg').hidden = true; $('replayTag').lastChild.textContent = 'Replay'; applyQuality(); finishOffline(E).then(() => renderClipPanel()); return; }
+  try { E.mr.stop(); } catch(e){ replay.exp = null; }
+}
+function cancelRender(){ const E = replay.exp; if (!E) return; E.cancelled = true; E.stopping = true; if (E.offline){ try { E.enc.close(); } catch(e){} applyQuality(); } else { try { E.mr.stop(); } catch(e){} } replay.exp = null; $('rpProg').hidden = true; $('replayTag').lastChild.textContent = 'Replay'; }
 // draws the rendered 3D frame into the recording canvas, cropped to the chosen shape, with the trick + score overlay
 function drawClipFrame(ctx, W, H, ov, A){
   const src = renderer.domElement, sw = src.width, sh = src.height, ta = W/H;
@@ -3847,8 +3898,14 @@ function drawClipFrame(ctx, W, H, ov, A){
 function wrapText(ctx, txt, x, y, maxW, lh){ const words = String(txt).split(' '); let line = '', n = 0; for (const w of words){ const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line){ ctx.fillText(line, x, y + n*lh); n++; line = w; } else line = t; } ctx.fillText(line, x, y + n*lh); ctx._lines = n + 1; }
 function clipFrameTick(){
   const E = replay.exp; if (!E || E.stopping || !replay.data) return;
-  const fr = replay.data.frames, A = fr[Math.min(fr.length - 1, Math.floor(replay.t*REC_HZ))];
+  if (E.offline && !E.advanced) return;
+  const A = rpFrameAt(replay.t);
   drawClipFrame(E.ctx, E.cv.width, E.cv.height, E.ov, A);
+  if (E.offline){
+    if (E.err){ cancelRender(); toast('Video encoding failed on this device.'); return; }
+    const vf = new VideoFrame(E.cv, { timestamp: Math.round(E.frameI*1e6/E.fps), duration: Math.round(1e6/E.fps) });
+    E.enc.encode(vf, { keyFrame: E.frameI % (E.fps*2) === 0 }); vf.close(); E.frameI++;
+  }
   $('rpProg').firstChild.style.width = (clamp((replay.t - E.start)/Math.max(0.01, E.end - E.start), 0, 1)*100).toFixed(1) + '%';
 }
 // ---- photo: the current frame, full resolution, with a small Wakeside mark
@@ -3857,7 +3914,7 @@ function takePhoto(){ photoWanted = true; }
 function photoTick(){
   if (!photoWanted) return; photoWanted = false;
   const src = renderer.domElement, cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
-  const fr = replay.data ? replay.data.frames : null, A = fr ? fr[Math.min(fr.length - 1, Math.floor(replay.t*REC_HZ))] : null;
+  const A = replay.data ? rpFrameAt(replay.t) : null;
   drawClipFrame(cv.getContext('2d'), cv.width, cv.height, replay.clip.ov, A);
   cv.toBlob(b => { if (b) showReady(`wakeside-photo-${Date.now()}.png`, b, 'photo'); else toast('Could not take the photo.'); }, 'image/png');
 }
@@ -4938,12 +4995,12 @@ function frameInner(now){
   if (app.mode === 'game'){
     const vdt = Math.max(running ? sdt : 0, 1e-4);
     SF('rider', () => updateRiderVisual(vdt)); SF('camera', () => updateCamera(vdt)); SF('hud', () => updateHUD(running ? dt : 0)); SF('minimap', drawMinimap);
-    if (running) SF('replay/save', () => { recAcc += dt; if (recAcc >= 1/REC_HZ){ recAcc = 0; recordFrame(); } pushScores(); });
+    if (running) SF('replay/save', () => { recAcc += dt; if (recAcc >= 1/REC_HZ){ recAcc = Math.min(recAcc - 1/REC_HZ, 1/REC_HZ); recordFrame(); } pushScores(); });
     SF('multiplayer', () => { sendPresence(dt); updateRemotes(Math.max(dt, 1e-4)); });
     SF('contest', () => contestTick(running ? sdt : 0)); SF('tutorial', () => tutTick(running ? sdt : 0)); swipeT = Math.max(0, swipeT - dt);
     // adaptive resolution: render fewer pixels when frames run long, more when there's headroom
     if (running && dt < 0.25){ dynAcc += dt; dynN++; }   // measure only; resolution changes happen between rides, never mid-ride
-  } else if (app.mode === 'replay') updateReplay(dt);
+  } else if (app.mode === 'replay'){ const E = replay.exp; if (E && E.offline){ E.advanced = false; if (!E.stopping && E.enc.encodeQueueSize < 4){ updateReplay(1/E.fps); E.advanced = true; } } else updateReplay(dt); }
   else {
     menuT += dt; time += dt;
     cableS = (cableS + 8.6*dt) % path.L;
