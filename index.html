@@ -580,7 +580,7 @@ body.touch-ui #keys,body.touch-ui #minimap{display:none}
       <div class="xp" id="hXp">0 XP to tier 2</div>
     </button>
     <div class="minirow">
-      <button class="mini premium" id="hPremium" type="button"><span class="sticker small">New</span><b>Premium Pass</b><span id="hPremTxt">€4.99 · tokens, vests, boards</span></button>
+      <button class="mini premium" id="hPremium" type="button"><span class="sticker small">New</span><b>Premium Pass</b><span id="hPremTxt">Coming soon · tokens, vests, boards</span></button>
       <button class="mini drop" id="hDrop" type="button"><span class="sticker small">Shop</span><b>Board Drop</b><span>Hyperlight · Ronixes · Liquidy Forces</span></button>
     </div>
     <div class="ridepick">
@@ -707,7 +707,7 @@ body.touch-ui #keys,body.touch-ui #minimap{display:none}
     <h2 class="graf">Tokens</h2>
     <div class="tokbal"><svg width="52" height="52" viewBox="0 0 64 64" aria-hidden="true"><use href="#coinSym"/></svg><div><span class="lbl">You have</span><b id="tokBal">0</b></div><p>Tokens pay for vests, boards and helmets in the Shop and for the Premium Pass.</p></div>
     <div class="tokgrid" id="tokGrid"></div>
-    <p class="tokfoot">One payment, no subscription. Tokens are delivered straight away and have no cash value. <b>All sales are final</b>: by buying you agree that delivery starts immediately and you give up the 14-day right to cancel. If a purchase doesn't arrive, we fix it. Under 18? Ask a parent first. Test mode: no real payment is taken yet.</p>
+    <p class="tokfoot" id="tokFoot">Buying tokens opens soon. Until then, earn tokens for free in the season pass: 20 or 25 on most free tiers. When purchases open, all sales are final once delivered and tokens have no cash value.</p>
     <div class="legal"><a href="https://wakeside.org/terms" target="_blank" rel="noopener">Terms</a><a href="https://wakeside.org/refunds" target="_blank" rel="noopener">Refunds</a><a href="https://wakeside.org/privacy" target="_blank" rel="noopener">Privacy</a></div>
   </div>
 </section>
@@ -4135,7 +4135,7 @@ async function signInFlow(u, announce){
 }
 function loadAccount(d){
   for (const k of ['tokens','name','map','friends','gifts','created','book','daily','contest','weekly','tutorialDone']) if (d[k] !== undefined) save[k] = d[k];
-  save.sales = Array.isArray(d.sales) ? d.sales : [];
+  save.sales = (Array.isArray(d.sales) ? d.sales : []).filter(x => x && x.live);
   if (Array.isArray(d.owned)) save.owned = d.owned.filter(id => ITEMS.has(id));
   if (d.best) save.best = d.best;
   if (d.pass) save.pass = Object.assign({ xp:0, premium:false, free:[], prem:[] }, d.pass);
@@ -4183,8 +4183,8 @@ function afterSignIn(){
   if (lobby) try { lobby.presence({ n: String(save.name).slice(0,16) }); } catch(e) {}
 }
 function addSale(kind, amount, eur){
-  if (acct.mode !== 'account') return;
-  save.sales = (save.sales || []).concat({ t: Date.now(), k: kind, n: amount, e: eur || 4.99 }).slice(-100);
+  if (acct.mode !== 'account' || !PAYMENTS_LIVE) return;
+  save.sales = (save.sales || []).concat({ t: Date.now(), k: kind, n: amount, e: eur || 4.99, live: true }).slice(-100);
   if (db && myId) db.from('sales').insert({ player: myId, kind, amount, euros: eur || 4.99 }).then(r => { if (r.error) reportGlitch(r.error, 'sale'); });
 }
 
@@ -4516,7 +4516,7 @@ function renderHome(){
   $('hTier').textContent = t;
   $('hBar').style.width = (t >= PASS_TIERS ? 100 : into/XP_PER_TIER*100).toFixed(1) + '%';
   $('hXp').textContent = t >= PASS_TIERS ? 'Season complete' : `${(XP_PER_TIER - into).toLocaleString()} XP to tier ${t+1}`;
-  $('hPremTxt').textContent = save.pass.premium ? 'Unlocked · claim rewards' : '€4.99 · tokens, vests, boards';
+  $('hPremTxt').textContent = save.pass.premium ? 'Unlocked · claim rewards' : PAYMENTS_LIVE ? '€4.99 · tokens, vests, boards' : 'Coming soon · tokens, vests, boards';
   $('boatSub').textContent = 'Behind the boat · coming soon';
   $('homeName').textContent = save.name;
   updateOwnerNav();
@@ -4634,6 +4634,10 @@ function closeDialog(){ $('dialog').hidden = true; dlgYes = null; }
 $('dlgNo').addEventListener('click', () => { const f = dlgNoFn; closeDialog(); dlgNoFn = null; if (f) f(); });
 $('dlgYes').addEventListener('click', () => { const f = dlgYes; closeDialog(); if (f) f(); });
 const TEST_NOTE = 'Payments are not connected in this build, so no money is charged. In test mode the purchase unlocks for free so you can try it.';
+// Real-money purchases stay switched off until Stripe is set up. Flip this to true when payments are connected.
+const PAYMENTS_LIVE = false;
+const SOON_TXT = 'Buying tokens and the Premium Pass opens soon. Until then you can earn tokens for free in the season pass and spend them in the shop.';
+function paymentsOff(title){ openDialog(title + ' · coming soon', SOON_TXT, null); }
 const TOKEN_PACKS = [ { n:600, eur:2.99, cls:'t1', coins:1 }, { n:1250, eur:6.49, cls:'t2', coins:3, badge:'Popular' }, { n:2800, eur:12.99, cls:'t3', coins:6, badge:'Best value', pink:true, bonus:'+200 bonus tokens' } ];
 function coinPile(n){
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 170 140'); svg.setAttribute('class', 'coins'); svg.setAttribute('aria-hidden', 'true');
@@ -4651,8 +4655,9 @@ function renderTokenShop(){
     c.innerHTML = '<svg class="spray" viewBox="0 0 200 160" aria-hidden="true"><g fill="' + (P.pink ? '#ff3d8b' : P.cls === 't2' ? '#29d3ff' : '#d9f45a') + '"><path d="M60 80c0-30 30-50 60-40s40 40 20 60-30 30-60 20-20-10-20-40z"/><circle cx="160" cy="40" r="7"/><circle cx="30" cy="40" r="5"/><circle cx="20" cy="110" r="8"/><circle cx="150" cy="130" r="6"/></g></svg>';
     if (P.badge){ const b = el('div', 'badge3' + (P.pink ? ' pink' : ''), P.badge); c.appendChild(b); }
     c.append(coinPile(P.coins), el('div', 'amt', P.n.toLocaleString()), el('div', 'unit', 'TOKENS'), el('div', 'bonus', P.bonus || ''));
-    const buy = el('button', 'buy', `€${P.eur.toFixed(2)}`); buy.type = 'button';
-    buy.addEventListener('click', () => openDialog(`${P.n.toLocaleString()} tokens · €${P.eur.toFixed(2)}`, TEST_NOTE + ` Add ${P.n.toLocaleString()} tokens in test mode?`, () => {
+    const buy = el('button', 'buy', PAYMENTS_LIVE ? `€${P.eur.toFixed(2)}` : 'Coming soon'); buy.type = 'button';
+    if (!PAYMENTS_LIVE) buy.addEventListener('click', () => paymentsOff(`${P.n.toLocaleString()} tokens`));
+    else buy.addEventListener('click', () => openDialog(`${P.n.toLocaleString()} tokens · €${P.eur.toFixed(2)}`, TEST_NOTE + ` Add ${P.n.toLocaleString()} tokens in test mode?`, () => {
       save.tokens += P.n; save.stats.buys = (save.stats.buys||0) + 1; save.stats.packs = (save.stats.packs||0) + 1; addSale('tokens', P.n, P.eur); persist(); updateTokenLabels(); renderTokenShop(); cheer(0.6);
       toast(`${P.n.toLocaleString()} tokens added (test mode).`);
     }, 'Buy (test)'));
@@ -4682,14 +4687,14 @@ function renderPass(){
   const t = passTier(), into = save.pass.xp - (t-1)*XP_PER_TIER;
   $('passTier').textContent = `Tier ${t}`;
   $('passNote').textContent = t >= PASS_TIERS ? `${save.pass.xp.toLocaleString()} XP · season complete` : `${save.pass.xp.toLocaleString()} XP · ${(XP_PER_TIER-into).toLocaleString()} XP to tier ${t+1}`;
-  const pb = $('premBtn'); pb.disabled = save.pass.premium; pb.textContent = save.pass.premium ? 'Premium unlocked' : 'Unlock Premium · €4.99';
+  const pb = $('premBtn'); pb.disabled = save.pass.premium; pb.textContent = save.pass.premium ? 'Premium unlocked' : PAYMENTS_LIVE ? 'Unlock Premium · €4.99' : 'Premium · coming soon';
   const tr = $('track'); tr.replaceChildren();
   for (let i=1;i<=PASS_TIERS;i++){ const n = el('div', 'tn' + (t >= i ? ' on' : ''), String(i)); n.style.gridRow = 1; n.style.gridColumn = i; tr.appendChild(n); }
   for (let i=1;i<=PASS_TIERS;i++){ const c = rewardCell(i, FREE_REWARDS[i], 'free'); c.style.gridRow = 2; c.style.gridColumn = i; tr.appendChild(c); }
   for (let i=1;i<=PASS_TIERS;i++){ const c = rewardCell(i, premReward(i), 'prem'); c.style.gridRow = 3; c.style.gridColumn = i; tr.appendChild(c); }
   tr.scrollLeft = Math.max(0, (t-2)*120);
 }
-$('premBtn').addEventListener('click', () => openDialog('Premium Pass · €4.99', 'Premium adds 25 or 50 tokens on most of the 100 tiers, plus 22 exclusive vests, boards and helmets. ' + TEST_NOTE + ' Unlock Premium in test mode?', () => { save.pass.premium = true; save.stats.buys = (save.stats.buys||0) + 1; addSale('premium', 1, 4.99); persist(); renderPass(); toast('Premium Pass unlocked (test mode).'); }, 'Unlock (test)'));
+$('premBtn').addEventListener('click', () => !PAYMENTS_LIVE ? paymentsOff('Premium Pass') : openDialog('Premium Pass · €4.99', 'Premium adds 25 or 50 tokens on most of the 100 tiers, plus 22 exclusive vests, boards and helmets. ' + TEST_NOTE + ' Unlock Premium in test mode?', () => { save.pass.premium = true; save.stats.buys = (save.stats.buys||0) + 1; addSale('premium', 1, 4.99); persist(); renderPass(); toast('Premium Pass unlocked (test mode).'); }, 'Unlock (test)'));
 
 // ---- replays list
 function renderReplays(){
@@ -4750,7 +4755,7 @@ async function renderOwner(){
   renderOwnerStats(); renderSales(); renderOwnerPlayers(); if (own.sel) renderManage();
 }
 function lastDays(n){ const out = [], now = Date.now(); for (let i=n-1;i>=0;i--) out.push(dayKey(now - i*864e5)); return out; }
-function allSales(){ const out = []; for (const p of own.players) for (const sl of Array.isArray(p.sales) ? p.sales : []) if (sl && +sl.t) out.push({ name: String(p.name || 'Rider'), t: +sl.t, k: sl.k === 'premium' ? 'premium' : 'tokens', n: +sl.n || 0, e: +sl.e || 4.99 }); return out.sort((a, b) => b.t - a.t); }
+function allSales(){ const out = []; for (const p of own.players) for (const sl of Array.isArray(p.sales) ? p.sales : []) if (sl && +sl.t && sl.live) out.push({ name: String(p.name || 'Rider'), t: +sl.t, k: sl.k === 'premium' ? 'premium' : 'tokens', n: +sl.n || 0, e: +sl.e || 4.99 }); return out.sort((a, b) => b.t - a.t); }
 const SERIES = {
   visitors: { title: 'Visitors per day', sub: 'Unique signed-in people who opened Wakeside, last 30 days', fn: d => own.visits.filter(v => v.days && +v.days[d] > 0).length },
   accounts: { title: 'Accounts created per day', sub: 'New accounts, last 30 days', fn: d => own.players.filter(p => +p.created && dayKey(+p.created) === d).length },
@@ -4772,7 +4777,7 @@ function renderOwnerStats(){
   add('Visitors today', own.visits.filter(v => v.days && +v.days[today] > 0).length, 'visitors');
   add('Accounts', P.length, 'accounts');
   add('Sales', sales.length, 'sales');
-  add('Sales value (test)', '€' + sales.reduce((a, x) => a + x.e, 0).toFixed(2));
+  add(PAYMENTS_LIVE ? 'Sales value' : 'Sales value (payments off)', '€' + sales.reduce((a, x) => a + x.e, 0).toFixed(2));
   add('Unique visitors', own.visits.length); add('Total visits', own.visits.reduce((a, v) => a + (+v.count || 0), 0));
   const box = $('ownChart'); box.replaceChildren();
   if (own.chart){ const S = SERIES[own.chart], days = lastDays(30); barChart(box, S.title, S.sub, days.map(d => ({ d, v: S.fn(d) }))); }
