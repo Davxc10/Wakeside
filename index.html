@@ -104,6 +104,16 @@ body.studio .navright{display:none}
 .homelinks{position:fixed;z-index:19;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:18px}
 .homelinks button{background:none;border:0;cursor:pointer;font-size:15px;color:rgba(255,255,255,.78);padding:6px 0}
 .homelinks button:hover{color:#fff}
+.pstats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0 18px}
+.pst{background:rgba(255,255,255,.06);border-radius:10px;padding:10px 12px;min-width:0}
+.pst b{display:block;font-family:var(--display);font-style:italic;font-weight:900;font-size:24px;line-height:1.05;overflow-wrap:anywhere}
+.pst span{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.6);margin-top:3px}
+#ownManage h3.danger{color:#ff8a8a}
+.btn.danger{background:#ff4d5e;color:#fff}
+.ichips{display:flex;flex-wrap:wrap;gap:6px}
+.ichip{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 10px 5px 12px;color:#fff;font-size:13px;cursor:pointer}
+.ichip i{font-style:normal;font-weight:800;color:#ff8a8a}
+.ichip:hover{background:rgba(255,77,94,.2)}
 .bindhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 2px}
 .bindhead h3{font-size:30px;margin:0}
 .bindhead .btn{font-size:16px;padding:7px 14px}
@@ -2120,13 +2130,14 @@ function makeObstacle(kind, o, d){
   else if (kind === 'proline5'){
     // TWIN TUBE LINE: two parallel tubes to pick from (ollie across to switch tubes), then a big rainbow box
     for (const sx of [-1, 1]){ const v = sx*1.9; addSurface(ob, 0, 2.4, v, 1.4, kickFn(2.4, 0.8, 1.15)); grind(2.4, 16.4, v, () => 0.8, 0.62, 0.52, false); tubeMesh(ob, 2.4, 14, 0.8, 0.46, v); }
-    addSurface(ob, 21.5, 3.4, 0, 3.6, u => RAMP_BASE + (1.2 - RAMP_BASE)*Math.pow(u/3.4, 1.25), false);
-    const rb = u => 1.2 + 0.55*Math.sin(Math.PI*clamp((u - 24.9)/9, 0, 1));
-    addSurface(ob, 24.9, 9, 0, 3.6, rb, false);
-    addSurface(ob, 33.9, 3.4, 0, 3.6, u => 1.2 - (1.2 - RAMP_BASE)*Math.pow(u/3.4, 0.8), false);
-    const rt = u => rb(u) + 0.2; grind(25.1, 33.7, 1.55, rt, 0.35, 0.2, true); railMesh(ob, 25.1, 8.6, rt, 0.07, 1.55);
-    grind(25.1, 33.7, -1.55, rt, 0.35, 0.2, true); railMesh(ob, 25.1, 8.6, rt, 0.07, -1.55);
-    sideDecal(ob, 29.4, -1.81, 0.7, 3.4, 0.75); sideDecal(ob, 29.4, 1.81, 0.7, 3.4, 0.75);
+    const F0 = 29.5;   // the rainbow funbox sits 13 m after the tubes: room to land, carve back to the middle and set up
+    addSurface(ob, F0, 3.4, 0, 3.6, u => RAMP_BASE + (1.2 - RAMP_BASE)*Math.pow(u/3.4, 1.25), false);
+    const rb = u => 1.2 + 0.55*Math.sin(Math.PI*clamp((u - F0 - 3.4)/9, 0, 1));
+    addSurface(ob, F0 + 3.4, 9, 0, 3.6, rb, false);
+    addSurface(ob, F0 + 12.4, 3.4, 0, 3.6, u => 1.2 - (1.2 - RAMP_BASE)*Math.pow(u/3.4, 0.8), false);
+    const rt = u => rb(u) + 0.2; grind(F0 + 3.6, F0 + 12.2, 1.55, rt, 0.35, 0.2, true); railMesh(ob, F0 + 3.6, 8.6, rt, 0.07, 1.55);
+    grind(F0 + 3.6, F0 + 12.2, -1.55, rt, 0.35, 0.2, true); railMesh(ob, F0 + 3.6, 8.6, rt, 0.07, -1.55);
+    sideDecal(ob, F0 + 7.9, -1.81, 0.7, 3.4, 0.75); sideDecal(ob, F0 + 7.9, 1.81, 0.7, 3.4, 0.75);
   }
   else if (kind === 'kickerbox'){
     // kicker onto a flat box, then pop up onto a taller block with a rail along its top edge
@@ -4031,7 +4042,7 @@ function makeRoom(name, isLobby){
   const emit = () => { rebuild(); for (const f of cbs) { try { f({ peers: peersArr }); } catch(e) {} } };
   const emitSoon = () => { const now = performance.now(); if (now - emitT > 90){ emitT = now; emit(); } };
   ch.on('presence', { event: 'sync' }, emit);
-  if (!isLobby) ch.on('broadcast', { event: 's' }, msg => { const pl = msg && msg.payload; if (pl && typeof pl.k === 'string' && Array.isArray(pl.s)){ states.set(pl.k, pl.s.slice(0, 19)); emitSoon(); } });
+  if (!isLobby) ch.on('broadcast', { event: 's' }, msg => { const pl = msg && msg.payload; if (pl && typeof pl.k === 'string' && Array.isArray(pl.s)){ states.set(pl.k, pl.s.slice(0, 20)); emit(); } });
   const ready = new Promise((res, rej) => ch.subscribe(st => { if (st === 'SUBSCRIBED'){ subscribed = true; res(); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') rej(new Error('room ' + st)); }));
   const track = () => { const j = JSON.stringify(mine); if (j === lastTracked || !subscribed) return; lastTracked = j; ch.track(mine).catch(() => {}); };
   ready.then(track).catch(() => {});
@@ -4039,7 +4050,7 @@ function makeRoom(name, isLobby){
     name, ready,
     async presence(patch){
       for (const k in patch){ if (k === 's') continue; if (patch[k] === null) delete mine[k]; else mine[k] = patch[k]; }
-      if (!isLobby && Array.isArray(patch.s) && subscribed){ const now = performance.now(); if (now - lastS > 160){ lastS = now; ch.send({ type:'broadcast', event:'s', payload:{ k: key, s: patch.s } }).catch(() => {}); } }
+      if (!isLobby && Array.isArray(patch.s) && subscribed){ const now = performance.now(); if (now - lastS > 110){ lastS = now; ch.send({ type:'broadcast', event:'s', payload:{ k: key, s: patch.s } }).catch(() => {}); } }
       track();
     },
     peers(){ return peersArr; },
@@ -4203,12 +4214,20 @@ function applyGift(key, g){
   save.gifts = save.gifts || [];
   if (save.gifts.includes(key)) return;
   let what = '';
-  if (g.kind === 'tokens'){ const n = Math.max(0, Math.min(100000, Math.round(+g.amount || 0))); save.tokens += n; what = `${n.toLocaleString()} tokens`; }
-  else if (g.kind === 'tiers'){ const n = Math.max(0, Math.min(PASS_TIERS, Math.round(+g.amount || 0))); save.pass.xp = Math.min(save.pass.xp + n*XP_PER_TIER, PASS_TIERS*XP_PER_TIER); what = `${n} pass tier${n === 1 ? '' : 's'}`; }
+  let took = '';   // the owner can also take things away: negative amounts, 'set' for an exact token count, 'remove' for Premium or an item
+  const amt = Math.round(+g.amount || 0);
+  if (g.kind === 'tokens' && g.item === 'set'){ const n = Math.max(0, Math.min(10000000, amt)); save.tokens = n; took = `The owner set your tokens to ${n.toLocaleString()}.`; }
+  else if (g.kind === 'tokens' && amt < 0){ const n = Math.min(save.tokens, -amt); save.tokens -= n; took = `The owner removed ${n.toLocaleString()} tokens.`; }
+  else if (g.kind === 'tokens'){ const n = Math.max(0, Math.min(100000, amt)); save.tokens += n; what = `${n.toLocaleString()} tokens`; }
+  else if (g.kind === 'tiers' && amt < 0){ const n = Math.min(PASS_TIERS, -amt); save.pass.xp = Math.max(0, save.pass.xp - n*XP_PER_TIER); const t = passTier(); save.pass.free = save.pass.free.filter(x => x <= t); save.pass.prem = save.pass.prem.filter(x => x <= t); took = `The owner removed ${n} pass tier${n === 1 ? '' : 's'}.`; }
+  else if (g.kind === 'tiers'){ const n = Math.max(0, Math.min(PASS_TIERS, amt)); save.pass.xp = Math.min(save.pass.xp + n*XP_PER_TIER, PASS_TIERS*XP_PER_TIER); what = `${n} pass tier${n === 1 ? '' : 's'}`; }
+  else if (g.kind === 'premium' && g.item === 'remove'){ save.pass.premium = false; took = 'The owner removed your Premium Pass.'; }
   else if (g.kind === 'premium'){ save.pass.premium = true; what = 'the Premium Pass'; }
+  else if (g.kind === 'item' && amt < 0 && ITEMS.has(g.item)){ const it = ITEMS.get(g.item); if (it.parkIdx == null){ save.owned = save.owned.filter(x => x !== g.item); fixStarter(); took = `The owner removed ${it.name} from your locker.`; if (typeof lockerRider !== 'undefined') lockerRider.setOutfit(save.outfit); if (typeof gameRider !== 'undefined') gameRider.setOutfit(save.outfit); } }
   else if (g.kind === 'item' && ITEMS.has(g.item)){ if (!save.owned.includes(g.item)) save.owned.push(g.item); what = ITEMS.get(g.item).name; }
   save.gifts.push(key); if (save.gifts.length > 300) save.gifts = save.gifts.slice(-300);
   persist(); updateTokenLabels();
+  if (took){ toast(took); if (app.screen === 'pass') renderPass(); if (app.screen === 'locker') renderLocker(); if (app.screen === 'profile') renderProfile(); }
   if (what){ toast(`Gift from the owner: ${what}.`); if (app.screen === 'pass') renderPass(); if (app.screen === 'locker') renderLocker(); if (app.screen === 'profile') renderProfile(); }
 }
 
@@ -4372,6 +4391,7 @@ function sendPresence(dt){
   net.sendT += dt; if (net.sendT < 1/12) return; net.sendT = 0;
   const R = gameRider, q = R.root.quaternion, p = R.root.position, r3 = v => Math.round(v*1000)/1000;
   const st = [p.x, p.y, p.z, q.x, q.y, q.z, q.w, poseP.mode === 'crash' ? 1 : 0, poseP.crouch, poseP.rope.x, poseP.rope.y, poseP.rope.z, poseP.tens, poseP.grab, GRAB_IDX[poseP.grabType] || 0, poseP.look.x, poseP.look.y, poseP.look.z, poseP.raley].map(r3);
+  st.push(Math.round(performance.now())/1000);   // when this pose was taken (sender's clock), so friends can replay it evenly
   try { net.room.presence({ n: String(save.name).slice(0,16), o: save.outfit, s: st }); } catch(e) {}
 }
 const OUTFIT_KEYS = { head:['helmet','cap','none'], hair:['short','long','buzz','bun'], top:null };
@@ -4406,24 +4426,51 @@ function syncRemotes(peers){
     let r = net.remotes.get(p.peer);
     if (!r){
       const R = createRider(); scene.add(R.root); const tag = nameSprite(nm); scene.add(tag);
-      r = { R, tag, nm, s, outfitKey:'', pose:{ mode:'ride', crouch:0, rope:new V3(), tens:0, grab:0, grabType:'indy', raley:0, look:new V3(0,0,1), t:0 }, init:false };
+      r = { R, tag, nm, s, buf:[], off:null, ivl:0.16, outfitKey:'', pose:{ mode:'ride', crouch:0, rope:new V3(), tens:0, grab:0, grabType:'indy', raley:0, look:new V3(0,0,1), t:0 }, init:false };
       net.remotes.set(p.peer, r);
     }
-    r.s = s;
+    r.s = s; pushRemoteSample(r, s);
     const ok = JSON.stringify(p.presence.o || {}); if (ok !== r.outfitKey && ok.length < 2000){ r.outfitKey = ok; r.R.setOutfit(cleanOutfit(p.presence.o)); }
   }
   for (const [k, r] of net.remotes) if (!seen.has(k)){ removeRemote(r); net.remotes.delete(k); }
 }
-const _nq = new THREE.Quaternion();
+const _nq = new THREE.Quaternion(), _nq2 = new THREE.Quaternion(), _rp = new V3();
+// Each friend's poses are kept in a short buffer and played back a little in the past, smoothly in between,
+// so uneven network timing never shows up as jumps (the same trick real online games use).
+function pushRemoteSample(r, s){
+  const now = performance.now()/1000, st = s.length >= 20 && s[19] > 0 ? s[19] : now;
+  const last = r.buf[r.buf.length - 1];
+  if (last && last.st === st) return;                       // the same pose again
+  if (last && st < last.st - 1){ r.buf.length = 0; r.off = null; }   // their clock restarted
+  const off = now - st; r.off = r.off == null ? off : Math.min(off, r.off + 0.004);   // best (smallest) delay, drifting slowly
+  const lt = st + r.off;
+  if (last){ const gap = lt - last.lt; if (gap > 0.02 && gap < 1) r.ivl += (gap - r.ivl)*0.15; if (Math.hypot(s[0] - last.s[0], s[2] - last.s[2]) > 15) r.buf.length = 0; }   // big jump = restart, don't slide across the lake
+  r.buf.push({ lt, st, s: s.slice() }); if (r.buf.length > 24) r.buf.shift();
+}
 function updateRemotes(dt){
   if (!net.room) return;
-  const a = 1 - Math.exp(-12*dt);
+  const now = performance.now()/1000;
   for (const r of net.remotes.values()){
-    const s = r.s, R = r.R;
-    if (!r.init){ R.root.position.set(s[0], s[1], s[2]); R.root.quaternion.set(s[3], s[4], s[5], s[6]).normalize(); r.init = true; }
-    else { R.root.position.lerp(_c.set(s[0], s[1], s[2]), a); _nq.set(s[3], s[4], s[5], s[6]).normalize(); R.root.quaternion.slerp(_nq, a); }
-    const P = r.pose; P.mode = s[7] > 0.5 ? 'crash' : 'ride'; P.crouch = s[8]; P.rope.set(s[9], s[10], s[11]); P.tens = s[12]; P.grab = s[13]; P.grabType = GRAB_OF[s[14]|0] || 'indy'; P.look.set(s[15], s[16], s[17]); P.raley = s[18]; P.t = time;
+    const R = r.R, B = r.buf;
+    if (!B.length){ if (!r.init){ const s = r.s; R.root.position.set(s[0], s[1], s[2]); R.root.quaternion.set(s[3], s[4], s[5], s[6]).normalize(); r.init = true; } continue; }
+    const delay = clamp(r.ivl*1.7 + 0.05, 0.12, 0.6), rt = now - delay;
+    let A = B[0], C = B[0], k = 0;
+    if (rt <= B[0].lt){ A = C = B[0]; }
+    else if (rt >= B[B.length - 1].lt){
+      // nothing newer yet: keep moving on the last heading for a moment, then hold
+      A = B[Math.max(0, B.length - 2)]; C = B[B.length - 1];
+      k = C.lt > A.lt ? 1 + Math.min(0.25, rt - C.lt)/(C.lt - A.lt) : 1; k = Math.min(k, 2);
+    } else { for (let i = B.length - 1; i > 0; i--){ if (B[i-1].lt <= rt){ A = B[i-1]; C = B[i]; k = (rt - A.lt)/Math.max(1e-4, C.lt - A.lt); break; } } }
+    const a = A.s, c = C.s, L = j => a[j] + (c[j] - a[j])*k;
+    _rp.set(L(0), L(1), L(2));
+    _nq.set(a[3], a[4], a[5], a[6]).normalize(); _nq2.set(c[3], c[4], c[5], c[6]).normalize(); if (_nq.dot(_nq2) < 0) _nq2.set(-_nq2.x, -_nq2.y, -_nq2.z, -_nq2.w);
+    _nq.slerp(_nq2, Math.min(1, k));
+    if (!r.init){ R.root.position.copy(_rp); R.root.quaternion.copy(_nq); r.init = true; }
+    else { const sm = 1 - Math.exp(-30*dt); R.root.position.lerp(_rp, sm); R.root.quaternion.slerp(_nq, sm); }   // tiny extra polish only
+    const kk = Math.min(1, k), s = kk < 0.5 ? a : c, P = r.pose, M = j => a[j] + (c[j] - a[j])*kk;
+    P.mode = s[7] > 0.5 ? 'crash' : 'ride'; P.crouch = M(8); P.rope.set(M(9), M(10), M(11)); P.tens = M(12); P.grab = M(13); P.grabType = GRAB_OF[s[14]|0] || 'indy'; P.look.set(M(15), M(16), M(17)); P.raley = M(18); P.t = time;
     R.pose(P); r.tag.position.set(R.root.position.x, R.root.position.y + 2.15, R.root.position.z);
+    if (B.length > 3 && B[1].lt < rt - 1) B.shift();
   }
   const tag = $('netTag'); tag.hidden = false; tag.textContent = `Party ${net.idx} · ${net.remotes.size + 1} / ${MAX_PARTY} riders`;
 }
@@ -4832,21 +4879,46 @@ async function sendGift(g){
 function renderManage(){
   const box = $('ownManage'), p = own.players.find(x => x.id === own.sel); box.replaceChildren();
   if (!p){ box.hidden = true; return; } box.hidden = false;
-  const nm = String(p.name || 'Rider'), owned = Array.isArray(p.owned) ? p.owned : [];
-  box.append(el('h3', null, `Gift to ${nm}`), el('p', 'note', `Tier ${+p.tier || 1} · ${(+p.tokens || 0).toLocaleString()} tokens · ${owned.length} items · ${p.premium ? 'Premium' : 'Free pass'}`));
+  const nm = String(p.name || 'Rider'), owned = Array.isArray(p.owned) ? p.owned : [], st = p.stats || {}, best = p.best || {}, pass = p.pass || {};
   const grp = label => { const g = el('div', 'grp'); g.appendChild(el('div', 'lbl', label)); box.appendChild(g); return g; };
   const btn = (txt, fn, cls='btn') => { const b = el('button', cls, txt); b.type = 'button'; b.addEventListener('click', fn); return b; };
   const num = (ph, val, lbl) => { const i = el('input', 'txt'); i.type = 'number'; i.min = '1'; i.placeholder = ph; i.value = val; i.style.width = '130px'; i.setAttribute('aria-label', lbl); return i; };
-  const g1 = grp('Tokens'), tIn = num('Amount', 500, 'Tokens to gift');
+  const sure = (title, msg, fn) => openDialog(title, msg, fn, 'Yes, do it');
+  const dt = v => +v ? new Date(+v).toLocaleDateString() : '—', fmt = v => (+v || 0).toLocaleString();
+  const lastSeen = p.lastSeen || (p.last_seen ? Date.parse(p.last_seen) : 0);
+  // ---- stats
+  box.append(el('h3', null, nm), el('p', 'note', `Joined ${dt(p.created)} · last seen ${lastSeen ? new Date(lastSeen).toLocaleString() : '—'} · numbers are from their last save`));
+  const sg = el('div', 'pstats'); box.appendChild(sg);
+  const stat = (k, v) => { const d = el('div', 'pst'); d.append(el('b', null, String(v)), el('span', null, k)); sg.appendChild(d); };
+  stat('Tokens', fmt(p.tokens)); stat('Pass tier', `${+p.tier || 1} / ${PASS_TIERS}`); stat('Pass XP', fmt(pass.xp)); stat('Premium', p.premium ? 'Yes' : 'No');
+  stat('Items owned', owned.filter(id => !(ITEMS.get(id) || {}).parkIdx && !/^park-/.test(id)).length); stat('Best · Golden Sands', fmt(best.golden || p.bestGolden)); stat('Best · Pine Hollow', fmt(best.pine || p.bestPine)); stat('Career points', fmt(p.career || st.career));
+  stat('Runs', fmt(st.runs)); stat('Tricks landed', fmt(st.tricks)); stat('Bails', fmt(st.bails)); stat('Laps', fmt(st.laps));
+  stat('Air time', `${Math.round(+st.airTime || 0)} s`); stat('Best trick', st.bestTrick ? `${st.bestTrick} (${fmt(st.bestTrickPts)})` : '—'); stat('Tokens spent', fmt(p.spent || st.spent)); stat('Shop buys', fmt(p.buys || st.buys));
+  // ---- give
+  box.appendChild(el('h3', null, 'Give'));
+  const g1 = grp('Tokens'), tIn = num('Amount', 500, 'Tokens to give');
   g1.append(tIn, btn('Send tokens', async () => { const n = Math.round(+tIn.value); if (!(n > 0 && n <= 100000)) return toast('Enter 1 to 100,000 tokens.'); if (await sendGift({ kind:'tokens', amount:n })) toast(`Sent ${n.toLocaleString()} tokens to ${nm}.`); }));
-  const g2 = grp('Season pass'), lvIn = num('Tiers', 1, 'Pass tiers to gift');
-  g2.append(btn(p.premium ? 'Already has Premium' : 'Give Premium Pass', async () => { if (await sendGift({ kind:'premium' })) toast(`Premium Pass sent to ${nm}.`); }, 'btn'), lvIn, btn('Send pass levels', async () => { const n = Math.round(+lvIn.value); if (!(n > 0 && n <= PASS_TIERS)) return toast(`Enter 1 to ${PASS_TIERS} tiers.`); if (await sendGift({ kind:'tiers', amount:n })) toast(`Sent ${n} pass tier${n === 1 ? '' : 's'} to ${nm}.`); }, 'btn ghost'));
+  const g2 = grp('Season pass'), lvIn = num('Tiers', 1, 'Pass tiers to give');
+  g2.append(btn(p.premium ? 'Already has Premium' : 'Give Premium Pass', async () => { if (await sendGift({ kind:'premium' })) toast(`Premium Pass sent to ${nm}.`); }, 'btn'), lvIn, btn('Send pass levels', async () => { const n = Math.round(+lvIn.value); if (!(n > 0 && n <= PASS_TIERS)) return toast(`Enter 1 to ${PASS_TIERS} tiers.`); if (await sendGift({ kind:'tiers', amount:n })) toast(`Sent ${n} pass tier${n === 1 ? '' : 's'} to ${nm}.`); }));
   for (const [label, arr] of [['Wakeboards', BOARDS], ['Helmets', HELMETS], ['Vests', VESTS]].map(([l, a]) => [l, a.filter(i => i.parkIdx == null)])){
-    const g = grp(label), sel = el('select'); sel.setAttribute('aria-label', label + ' to gift');
+    const g = grp(label), sel = el('select'); sel.setAttribute('aria-label', label + ' to give');
     for (const it of arr){ const o = document.createElement('option'); o.value = it.id; o.textContent = `${it.brand} · ${it.name}${owned.includes(it.id) ? ' (owned)' : ''}`; sel.appendChild(o); }
     g.append(sel, btn('Send', async () => { const it = ITEMS.get(sel.value); if (it && await sendGift({ kind:'item', item:it.id })) toast(`Sent ${it.name} to ${nm}.`); }));
   }
-  box.appendChild(el('p', 'note', 'Gifts arrive the next time the player has Wakeside open.'));
+  // ---- take away / correct
+  box.appendChild(el('h3', 'danger', 'Remove or correct'));
+  const r1 = grp('Tokens'), rIn = num('Amount', 100, 'Tokens to remove'), sIn = num('Exact amount', +p.tokens || 0, 'Set tokens to'); sIn.min = '0';
+  r1.append(rIn, btn('Remove tokens', () => { const n = Math.round(+rIn.value); if (!(n > 0)) return toast('Enter how many tokens to remove.'); sure('Remove tokens', `Take ${n.toLocaleString()} tokens away from ${nm}? (Never below 0.)`, async () => { if (await sendGift({ kind:'tokens', amount:-n })) toast(`Removing ${n.toLocaleString()} tokens from ${nm}.`); }); }, 'btn danger'),
+    sIn, btn('Set tokens to', () => { const n = Math.round(+sIn.value); if (!(n >= 0)) return toast('Enter 0 or more.'); sure('Set tokens', `Set ${nm}'s tokens to exactly ${n.toLocaleString()}?`, async () => { if (await sendGift({ kind:'tokens', amount:n, item:'set' })) toast(`${nm}'s tokens will be set to ${n.toLocaleString()}.`); }); }, 'btn danger'));
+  const r2 = grp('Season pass'), rtIn = num('Tiers', 1, 'Pass tiers to remove');
+  r2.append(rtIn, btn('Remove tiers', () => { const n = Math.round(+rtIn.value); if (!(n > 0 && n <= PASS_TIERS)) return toast(`Enter 1 to ${PASS_TIERS} tiers.`); sure('Remove pass tiers', `Take ${n} tier${n === 1 ? '' : 's'} away from ${nm}?`, async () => { if (await sendGift({ kind:'tiers', amount:-n })) toast(`Removing ${n} tier${n === 1 ? '' : 's'} from ${nm}.`); }); }, 'btn danger'));
+  if (p.premium) r2.append(btn('Remove Premium', () => sure('Remove Premium', `Take the Premium Pass away from ${nm}?`, async () => { if (await sendGift({ kind:'premium', item:'remove' })) toast(`Removing Premium from ${nm}.`); }), 'btn danger'));
+  const r3 = grp('Items in their locker'), chips = el('div', 'ichips'); r3.appendChild(chips);
+  const mine = owned.filter(id => ITEMS.has(id) && ITEMS.get(id).parkIdx == null);
+  if (!mine.length) chips.appendChild(el('span', 'note', 'Only the starter Park gear.'));
+  for (const id of mine){ const it = ITEMS.get(id), c = el('button', 'ichip'); c.type = 'button'; c.append(el('span', null, `${it.name}`), el('i', null, '×')); c.title = `Remove ${it.brand} · ${it.name}`;
+    c.addEventListener('click', () => sure('Remove item', `Remove ${it.brand} · ${it.name} from ${nm}'s locker?`, async () => { if (await sendGift({ kind:'item', item:id, amount:-1 })) toast(`Removing ${it.name} from ${nm}.`); })); chips.appendChild(c); }
+  box.appendChild(el('p', 'note', 'Changes reach the player the next time they have Wakeside open (within about a minute if they are playing). The numbers above update after their next save.'));
   box.appendChild(btn('Close', () => { own.sel = null; renderManage(); }, 'btn ghost'));
 }
 $('ownSearch').addEventListener('input', () => renderOwnerPlayers());
